@@ -6,6 +6,6 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
-# Scheduled Function: Run Sports Pulse News Ingestion every 15 minutes
+# Scheduled Function: Run Sports Pulse News Ingestion every 15 minutes (standard 5-part cron syntax)
 [functions."scheduled-ingestion"]
-  schedule = "@every 15m"
+  schedule = "*/15 * * * *"

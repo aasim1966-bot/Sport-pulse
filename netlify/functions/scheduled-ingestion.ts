@@ -31,5 +31,5 @@ const scheduledHandler = async (event: any) => {
   }
 };
 
-// Configure Netlify 15-minute cron schedule
-export const handler = schedule("@every 15m", scheduledHandler);
+// Configure Netlify 15-minute cron schedule (standard 5-part cron syntax)
+export const handler = schedule("*/15 * * * *", scheduledHandler);

@@ -458,7 +458,13 @@ export class NewsIngestionEngine {
 
           // AI Transformation & Fact-checked Rewriting
           try {
-            console.log(`[News Ingestion] AI Processing Story: "${itemTitle}" from ${source.name}`);
+            console.log(`[News Ingestion] Processing Story: "${itemTitle}" from ${source.name}`);
+            
+            // Brief pacing delay between new story processing to respect API rate limits
+            if (storiesPublished > 0) {
+              await new Promise((resolve) => setTimeout(resolve, 800));
+            }
+
             const rewritten = await processAndRewriteSportsNews({
               title: itemTitle,
               content: itemContent,

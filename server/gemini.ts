@@ -2,12 +2,16 @@ import { GoogleGenAI, Type } from "@google/genai";
 import type { SportCategory } from "../src/types.js";
 
 let aiClient: GoogleGenAI | null = null;
+let quotaCooldownUntil = 0;
+let lastCooldownNotice = 0;
 
 function getGenAI(): GoogleGenAI | null {
+  if (Date.now() < quotaCooldownUntil) {
+    return null;
+  }
   if (aiClient) return aiClient;
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    console.warn("[Gemini API] GEMINI_API_KEY not found in environment. Fallback transformation engine will be used.");
     return null;
   }
   aiClient = new GoogleGenAI({
@@ -161,8 +165,24 @@ Respond with structured JSON adhering to the required schema.`;
       teamsOrAthletes: Array.isArray(parsed.teamsOrAthletes) ? parsed.teamsOrAthletes : [],
       isBreakingPriority: Boolean(parsed.isBreakingPriority),
     };
-  } catch (err) {
-    console.error("[Gemini API Rewrite Error]:", err);
+  } catch (err: any) {
+    const errMsg = String(err?.message || err);
+    const isRateLimit = errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("Quota exceeded");
+    
+    if (isRateLimit) {
+      // Cooldown for 45 seconds or parsed retry delay
+      const retryMatch = errMsg.match(/retry in ([\d\.]+)s/i);
+      const delaySec = retryMatch ? Math.ceil(parseFloat(retryMatch[1])) : 45;
+      quotaCooldownUntil = Date.now() + (delaySec + 2) * 1000;
+      
+      if (Date.now() - lastCooldownNotice > 30000) {
+        console.log(`[Gemini API] Free tier quota reached. Activating Sports Pulse Editorial Heuristic Engine (resuming AI in ${delaySec}s).`);
+        lastCooldownNotice = Date.now();
+      }
+    } else {
+      console.warn(`[Gemini API Notice]: ${errMsg.slice(0, 120)} - using editorial fallback`);
+    }
+
     return fallbackRewrite(rawStory);
   }
 }
