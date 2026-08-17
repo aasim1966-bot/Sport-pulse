@@ -8,4 +8,4 @@
 
 # Scheduled Function: Run Sports Pulse News Ingestion every 15 minutes
 [functions."scheduled-ingestion"]
-  schedule = "@every 15m"
+  schedule = "*/15 * * * *"
