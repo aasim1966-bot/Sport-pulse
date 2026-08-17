@@ -33,6 +33,7 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [isAutoIngesting, setIsAutoIngesting] = useState(false);
+  const [lastSuccessfulSync, setLastSuccessfulSync] = useState<string | null>(null);
   const [displayCount, setDisplayCount] = useState(12);
 
   // Load all initial data from server
@@ -42,18 +43,52 @@ export default function App() {
       fetch('/api/news?limit=50').then((r) => r.json()),
       fetch('/api/scores').then((r) => r.json()),
       fetch('/api/standings').then((r) => r.json()),
+      fetch('/api/automation/status').then((r) => r.json()).catch(() => null),
     ])
-      .then(([newsRes, scoreRes, standRes]) => {
-        setArticles(newsRes.articles || []);
+      .then(([newsRes, scoreRes, standRes, statusRes]) => {
+        // Robust deduplication pass
+        const rawArticles: Article[] = newsRes.articles || [];
+        const seenIds = new Set<string>();
+        const seenSlugs = new Set<string>();
+        const seenTitles = new Set<string>();
+        const uniqueArticles: Article[] = [];
+
+        for (const art of rawArticles) {
+          const normTitle = art.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!seenIds.has(art.id) && !seenSlugs.has(art.slug) && !seenTitles.has(normTitle)) {
+            seenIds.add(art.id);
+            seenSlugs.add(art.slug);
+            seenTitles.add(normTitle);
+            uniqueArticles.push(art);
+          }
+        }
+
+        setArticles(uniqueArticles);
         setLiveMatches(scoreRes.matches || []);
         setStandings(standRes.standings || {});
+        if (statusRes) {
+          setIsAutoIngesting(statusRes.isRunning);
+          setLastSuccessfulSync(statusRes.lastSuccessfulRun || statusRes.lastRunTime);
+        }
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to load SportPulse data:', err);
+        console.error('Failed to load Sports Pulse data:', err);
         setLoading(false);
       });
   }, []);
+
+  const handleRunSyncNow = async () => {
+    setIsAutoIngesting(true);
+    try {
+      await fetch('/api/automation/run', { method: 'POST' });
+      loadData();
+    } catch (e) {
+      console.error('Run sync now failed:', e);
+    } finally {
+      setIsAutoIngesting(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -64,6 +99,9 @@ export default function App() {
         .then((r) => r.json())
         .then((st) => {
           setIsAutoIngesting(st.isRunning);
+          if (st.lastSuccessfulRun || st.lastRunTime) {
+            setLastSuccessfulSync(st.lastSuccessfulRun || st.lastRunTime);
+          }
         })
         .catch(() => {});
     }, 10000);
@@ -71,10 +109,20 @@ export default function App() {
     return () => clearInterval(statusInterval);
   }, [loadData]);
 
-  // Handle URL hash routing (#article/:slug, #category/:cat)
+  // Handle URL pathname & hash routing (/article/:slug, #article/:slug, #category/:cat)
   useEffect(() => {
-    const handleHashChange = () => {
+    const handleLocationChange = () => {
+      const pathname = window.location.pathname;
       const hash = window.location.hash;
+
+      if (pathname.startsWith('/article/')) {
+        const slug = pathname.replace('/article/', '').split('/')[0];
+        if (slug) {
+          setSelectedArticleSlug(slug);
+          return;
+        }
+      }
+
       if (hash.startsWith('#article/')) {
         const slug = hash.replace('#article/', '');
         setSelectedArticleSlug(slug);
@@ -82,14 +130,18 @@ export default function App() {
         const cat = decodeURIComponent(hash.replace('#category/', '')) as SportCategory;
         setCurrentCategory(cat);
         setSelectedArticleSlug(null);
-      } else {
+      } else if (!pathname.startsWith('/article/')) {
         setSelectedArticleSlug(null);
       }
     };
 
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    handleLocationChange();
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
+    };
   }, []);
 
   // Keyboard shortcut for search (Cmd+K or /)
@@ -111,13 +163,21 @@ export default function App() {
 
   const handleSelectArticle = (article: Article) => {
     setSelectedArticleSlug(article.slug);
-    window.location.hash = `#article/${article.slug}`;
+    if (window.history && window.history.pushState) {
+      window.history.pushState(null, '', `/article/${article.slug}`);
+    } else {
+      window.location.hash = `#article/${article.slug}`;
+    }
   };
 
   const handleCloseArticle = () => {
     setSelectedArticleSlug(null);
-    window.location.hash = '';
-    document.title = 'SportPulse | Every Game. Every Moment. - Global Sports News';
+    if (window.history && window.history.pushState) {
+      const targetUrl = currentCategory !== 'All' ? `/#category/${encodeURIComponent(currentCategory)}` : '/';
+      window.history.pushState(null, '', targetUrl);
+    }
+    window.location.hash = currentCategory !== 'All' ? `#category/${encodeURIComponent(currentCategory)}` : '';
+    document.title = 'Sports Pulse | Every Game. Every Moment. - Global Sports News';
   };
 
   const handleSelectCategory = (cat: SportCategory | 'All') => {
@@ -131,7 +191,10 @@ export default function App() {
   };
 
   // Derive categories and top stories
-  const breakingArticles = articles.filter((a) => a.isBreaking);
+  const breakingArticles =
+    articles.filter((a) => a.isBreaking).length > 0
+      ? articles.filter((a) => a.isBreaking)
+      : articles.slice(0, 5);
   const primaryHero = breakingArticles.length > 0 ? breakingArticles[0] : articles[0];
   const secondaryHero = articles.filter((a) => a.id !== primaryHero?.id).slice(0, 4);
 
@@ -192,6 +255,8 @@ export default function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark(!isDark)}
         isAutoIngesting={isAutoIngesting}
+        lastSuccessfulSync={lastSuccessfulSync}
+        onRunSyncNow={handleRunSyncNow}
       />
 
       {/* Breaking News Ticker (if breaking story exists) */}
@@ -214,7 +279,7 @@ export default function App() {
           <div className="flex flex-col items-center justify-center py-24 text-slate-400">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-rose-500 border-t-transparent" />
             <p className="mt-4 font-display text-sm font-semibold tracking-wide">
-              Connecting to SportPulse Live Wire...
+              Connecting to Sports Pulse Live Wire...
             </p>
           </div>
         ) : (
@@ -413,7 +478,7 @@ export default function App() {
                 <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-rose-950/40 via-slate-900 to-slate-900 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 text-xs font-bold text-rose-400 uppercase tracking-widest mb-1">
-                      <span>SportPulse Category Hub</span>
+                      <span>Sports Pulse Category Hub</span>
                     </div>
                     <h1 className="font-display text-3xl sm:text-4xl font-black text-white">
                       {currentCategory} News & Coverage

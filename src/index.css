@@ -26,6 +26,33 @@
   animation: pulse-live 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+/* Continuous scrolling ticker animations */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 38s linear infinite;
+}
+
+.animate-ticker-fast {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 24s linear infinite;
+}
+
+.animate-ticker:hover,
+.animate-ticker-fast:hover {
+  animation-play-state: paused;
+}
+
 /* Custom scrollbars for ticker and drawers */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

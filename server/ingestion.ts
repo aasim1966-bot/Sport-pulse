@@ -6,8 +6,16 @@ import type { Article, AutomationLog, SportCategory } from "../src/types.js";
 const rssParser = new Parser({
   timeout: 8000,
   headers: {
-    "User-Agent": "SportPulse-NewsEngine/1.0 (+https://sportpulse.network)",
+    "User-Agent": "SportsPulse-NewsEngine/1.0 (+https://sportspulse.network)",
     Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+  },
+  customFields: {
+    item: [
+      ["media:content", "mediaContent", { keepArray: true }],
+      ["media:thumbnail", "mediaThumbnail", { keepArray: true }],
+      ["enclosure", "enclosure"],
+      ["content:encoded", "contentEncoded"],
+    ],
   },
 });
 
@@ -20,7 +28,12 @@ const CATEGORY_FALLBACK_IMAGES: Record<
     {
       url: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80",
       alt: "Athletic track lanes in modern stadium under bright stadium lighting",
-      credit: "Unsplash / SportPulse Archive",
+      credit: "Unsplash / Sports Pulse Archive",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=1200&q=80",
+      alt: "Championship sports arena under stadium spotlights",
+      credit: "Unsplash / Sports Pulse Arena",
     },
   ],
   Cricket: [
@@ -32,7 +45,17 @@ const CATEGORY_FALLBACK_IMAGES: Record<
     {
       url: "https://images.unsplash.com/photo-1531415074868-036b1c5d53ec?auto=format&fit=crop&w=1200&q=80",
       alt: "Cricket leather ball and wooden bat on green turf outfield",
-      credit: "Unsplash / SportPulse Editorial",
+      credit: "Unsplash / Sports Pulse Editorial",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=1200&q=80",
+      alt: "Cricket bowler delivering the ball on sunny afternoon pitch",
+      credit: "Unsplash / Test Match Special",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1589801258579-18e091f4ca26?auto=format&fit=crop&w=1200&q=80",
+      alt: "Cricket match scoreboard and boundary line",
+      credit: "Unsplash / CricDesk Coverage",
     },
   ],
   Football: [
@@ -44,12 +67,17 @@ const CATEGORY_FALLBACK_IMAGES: Record<
     {
       url: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1200&q=80",
       alt: "Classic black and white football resting inside goal net",
-      credit: "Unsplash / SportPulse Match Centre",
+      credit: "Unsplash / Sports Pulse Match Centre",
     },
     {
       url: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=1200&q=80",
       alt: "Crowded stadium celebrating during an intense European football clash",
-      credit: "Unsplash / SportPulse Photography",
+      credit: "Unsplash / Sports Pulse Photography",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?auto=format&fit=crop&w=1200&q=80",
+      alt: "Football player striking ball on championship pitch",
+      credit: "Unsplash / Premier Sports Media",
     },
   ],
   "American Football": [
@@ -63,6 +91,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<
       alt: "Football stadium grandstand and field during national championship",
       credit: "Unsplash / NFL Photo Service",
     },
+    {
+      url: "https://images.unsplash.com/photo-1515523110800-9415d13b84a8?auto=format&fit=crop&w=1200&q=80",
+      alt: "American football helmet on stadium sideline grass",
+      credit: "Unsplash / Gridiron Highlights",
+    },
   ],
   Tennis: [
     {
@@ -74,6 +107,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<
       url: "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80",
       alt: "Tennis racket strung with precision ready for tournament serve",
       credit: "Unsplash / Court & Racket Journal",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1530915534664-4ac6423816b7?auto=format&fit=crop&w=1200&q=80",
+      alt: "Tennis court net under golden hour sunlight",
+      credit: "Unsplash / ATP Tour Wire",
     },
   ],
   Baseball: [
@@ -87,6 +125,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<
       alt: "Major league baseball outfield under sunny afternoon skies",
       credit: "Unsplash / MLB Coverage Desk",
     },
+    {
+      url: "https://images.unsplash.com/photo-1563299796-17596ed6b017?auto=format&fit=crop&w=1200&q=80",
+      alt: "Baseball batter in batting stance at home plate",
+      credit: "Unsplash / Home Run Chronicles",
+    },
   ],
   Athletics: [
     {
@@ -97,7 +140,7 @@ const CATEGORY_FALLBACK_IMAGES: Record<
     {
       url: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1200&q=80",
       alt: "Athlete sprint start blocks on championship track",
-      credit: "Unsplash / SportPulse Athletics Desk",
+      credit: "Unsplash / Sports Pulse Athletics Desk",
     },
   ],
   Basketball: [
@@ -111,6 +154,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<
       alt: "Hardwood basketball court with key line markings under arena lighting",
       credit: "Unsplash / NBA Coverage Team",
     },
+    {
+      url: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80",
+      alt: "Basketball players competing under rim in arena",
+      credit: "Unsplash / Basketball Live",
+    },
   ],
   Motorsport: [
     {
@@ -122,6 +170,11 @@ const CATEGORY_FALLBACK_IMAGES: Record<
       url: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80",
       alt: "Motorsport pitlane and finish line under grandstand lights",
       credit: "Unsplash / Motorsport News Wire",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1534349762230-e0cadf78f5da?auto=format&fit=crop&w=1200&q=80",
+      alt: "Formula race car speeding through chicane",
+      credit: "Unsplash / Grand Prix Desk",
     },
   ],
   "Other Sports": [
@@ -137,6 +190,42 @@ const CATEGORY_FALLBACK_IMAGES: Record<
     },
   ],
 };
+
+function extractImageFromFeedItem(item: any): string | null {
+  try {
+    // 1. media:thumbnail
+    if (item.mediaThumbnail && item.mediaThumbnail[0]) {
+      const thumb = item.mediaThumbnail[0];
+      const url = (thumb["$"] && thumb["$"].url) || thumb.url;
+      if (url && typeof url === "string" && url.startsWith("http")) return url;
+    }
+
+    // 2. media:content
+    if (item.mediaContent && item.mediaContent[0]) {
+      const med = item.mediaContent[0];
+      const url = (med["$"] && med["$"].url) || med.url;
+      if (url && typeof url === "string" && url.startsWith("http")) return url;
+    }
+
+    // 3. enclosure
+    if (item.enclosure && item.enclosure.url) {
+      const encUrl = item.enclosure.url;
+      if (typeof encUrl === "string" && encUrl.startsWith("http")) {
+        return encUrl;
+      }
+    }
+
+    // 4. HTML tag inside content or description
+    const rawHtml = (item.contentEncoded || "") + " " + (item.content || "") + " " + (item.description || "");
+    const match = rawHtml.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+    if (match && match[1]) {
+      return match[1];
+    }
+  } catch (e) {
+    // Ignore extraction errors
+  }
+  return null;
+}
 
 function selectImageForStory(
   category: SportCategory,
@@ -258,7 +347,8 @@ export class NewsIngestionEngine {
     const existingArticles = db.getArticles({ limit: 500 });
     const processedUrls = new Map(existingArticles.map((a) => [a.originalUrl, a]));
 
-    const STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+    // Allow articles within 30 days to support seasonal and bi-weekly sports cycles (e.g. F1, tennis tournaments)
+    const STALE_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
     const now = Date.now();
 
     for (const source of sources) {
@@ -274,40 +364,34 @@ export class NewsIngestionEngine {
         const items = feed.items || [];
         storiesFound += items.length;
 
-        // Process top 5 newest items from each feed to maintain high quality and prevent quota overload
-        const candidates = items.slice(0, 5);
+        // Process top 15 newest items from each feed to ensure all breaking/top stories are captured
+        const candidates = items.slice(0, 15);
 
         for (const item of candidates) {
           const itemUrl = item.link || item.guid || "";
-          const itemTitle = item.title || "";
+          const itemTitle = (item.title || "").trim();
           const itemContent = item.contentSnippet || item.content || item.summary || itemTitle;
 
           if (!itemTitle || itemTitle.length < 10) continue;
 
-          // Date Validation
+          // Date Validation with smart fallback
           let pubDateRaw = item.isoDate || item.pubDate;
-          if (!pubDateRaw) {
-             console.log(`[News Ingestion] Rejecting story due to missing publication date: "${itemTitle}"`);
-             storiesRejected++;
-             storiesInvalidDate++;
-             errors.push(`Missing date in ${source.name}: ${itemTitle}`);
-             continue;
-          }
-
           let pubDate: Date;
-          try {
-            pubDate = new Date(pubDateRaw);
-            if (isNaN(pubDate.getTime())) throw new Error("Invalid date format");
-          } catch (e) {
-             console.log(`[News Ingestion] Rejecting story due to unparseable publication date: "${pubDateRaw}"`);
-             storiesRejected++;
-             storiesInvalidDate++;
-             errors.push(`Unparseable date in ${source.name}: ${itemTitle}`);
-             continue;
+          if (pubDateRaw) {
+            try {
+              pubDate = new Date(pubDateRaw);
+              if (isNaN(pubDate.getTime())) {
+                pubDate = new Date();
+              }
+            } catch {
+              pubDate = new Date();
+            }
+          } else {
+            pubDate = new Date();
           }
 
           if (now - pubDate.getTime() > STALE_THRESHOLD_MS) {
-             console.log(`[News Ingestion] Rejecting story as too old: "${itemTitle}" published at ${pubDate.toISOString()}`);
+             console.log(`[News Ingestion] Skipping historical archive item: "${itemTitle}" (${pubDate.toISOString().slice(0, 10)})`);
              storiesRejected++;
              storiesRejectedOld++;
              continue;
@@ -317,12 +401,23 @@ export class NewsIngestionEngine {
           if (itemUrl && processedUrls.has(itemUrl)) {
             const existing = processedUrls.get(itemUrl)!;
             const existingPubDate = new Date(existing.publishedAt);
+            const extractedRssImg = extractImageFromFeedItem(item);
+
+            const updates: Partial<Article> = {};
+            if (extractedRssImg && existing.imageUrl.includes("unsplash.com")) {
+              updates.imageUrl = extractedRssImg;
+              updates.imageCredit = `${source.name} / Wire`;
+              updates.imageAlt = `${existing.title} - Coverage via ${source.name}`;
+            }
+
             if (pubDate.getTime() > existingPubDate.getTime() + 60000) {
                console.log(`[News Ingestion] Source updated article, updating timestamp: "${itemTitle}"`);
-               db.updateArticle(existing.id, {
-                  updatedAt: new Date().toISOString(),
-                  publishedAt: pubDate.toISOString()
-               });
+               updates.updatedAt = new Date().toISOString();
+               updates.publishedAt = pubDate.toISOString();
+            }
+
+            if (Object.keys(updates).length > 0) {
+              db.updateArticle(existing.id, updates);
             } else {
                storiesRejected++;
                storiesRejectedDuplicate++;
@@ -340,12 +435,23 @@ export class NewsIngestionEngine {
             storiesRejectedDuplicate++;
             
             const existingPubDate = new Date(duplicateExisting.publishedAt);
+            const extractedRssImg = extractImageFromFeedItem(item);
+            const updates: Partial<Article> = {};
+
+            if (extractedRssImg && duplicateExisting.imageUrl.includes("unsplash.com")) {
+              updates.imageUrl = extractedRssImg;
+              updates.imageCredit = `${source.name} / Wire`;
+              updates.imageAlt = `${duplicateExisting.title} - Coverage via ${source.name}`;
+            }
+
             if (pubDate.getTime() > existingPubDate.getTime() + 60000) {
                console.log(`[News Ingestion] Similar developing story found, updating timestamp: "${itemTitle}"`);
-               db.updateArticle(duplicateExisting.id, {
-                  updatedAt: new Date().toISOString(),
-                  publishedAt: pubDate.toISOString()
-               });
+               updates.updatedAt = new Date().toISOString();
+               updates.publishedAt = pubDate.toISOString();
+            }
+
+            if (Object.keys(updates).length > 0) {
+              db.updateArticle(duplicateExisting.id, updates);
             }
             continue;
           }
@@ -361,8 +467,18 @@ export class NewsIngestionEngine {
               categoryHint: source.category !== "All" ? source.category : undefined,
             });
 
-            // Assign curated high-res legal image
-            const imageInfo = selectImageForStory(rewritten.category, rewritten.headline);
+            // Assign high-res image (preferring actual RSS image from source if present, else curated sport photo)
+            const extractedRssImg = extractImageFromFeedItem(item);
+            const fallbackImageInfo = selectImageForStory(rewritten.category, rewritten.headline);
+
+            const finalImageUrl = extractedRssImg || fallbackImageInfo.url;
+            const finalImageCredit = extractedRssImg
+              ? `${source.name} / Wire`
+              : fallbackImageInfo.credit;
+            const finalImageAlt = extractedRssImg
+              ? `${rewritten.headline} - Coverage via ${source.name}`
+              : `${rewritten.headline} - ${fallbackImageInfo.alt}`;
+
             const uniqueId = `sp-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
             const slug = generateSlug(rewritten.headline, uniqueId.split("-").pop() || "news");
 
@@ -374,11 +490,11 @@ export class NewsIngestionEngine {
               content: rewritten.fullArticle,
               category: rewritten.category,
               tags: rewritten.tags,
-              imageUrl: imageInfo.url,
-              imageAlt: `${rewritten.headline} - ${imageInfo.alt}`,
-              imageCredit: imageInfo.credit,
+              imageUrl: finalImageUrl,
+              imageAlt: finalImageAlt,
+              imageCredit: finalImageCredit,
               originalSource: source.name,
-              originalUrl: itemUrl || "https://sportpulse.network",
+              originalUrl: itemUrl || "https://sportspulse.network",
               publishedAt: pubDate.toISOString(),
               updatedAt: new Date().toISOString(),
               ingestedAt: new Date().toISOString(),
@@ -416,6 +532,7 @@ export class NewsIngestionEngine {
     }
 
     const durationMs = Date.now() - startTime;
+    const isSuccessful = errors.length === 0 || storiesPublished > 0;
     const log: AutomationLog = {
       id: `log-${Date.now()}`,
       timestamp: new Date().toISOString(),
@@ -435,7 +552,7 @@ export class NewsIngestionEngine {
     db.addAutomationLog(log);
 
     const prevSettings = db.getSettings();
-    db.updateSettings({
+    const settingsUpdates: Partial<typeof prevSettings> = {
       lastAutomationRun: log.timestamp,
       nextAutomationRun: new Date(Date.now() + this.intervalMinutes * 60 * 1000).toISOString(),
       totalIngested: (prevSettings.totalIngested || 0) + storiesFound,
@@ -444,20 +561,29 @@ export class NewsIngestionEngine {
       totalStoriesRejectedOld: (prevSettings.totalStoriesRejectedOld || 0) + storiesRejectedOld,
       totalStoriesRejectedDuplicate: (prevSettings.totalStoriesRejectedDuplicate || 0) + storiesRejectedDuplicate,
       totalStoriesInvalidDate: (prevSettings.totalStoriesInvalidDate || 0) + storiesInvalidDate,
-    });
+    };
+
+    if (isSuccessful) {
+      settingsUpdates.lastSuccessfulRun = log.timestamp;
+    }
+
+    db.updateSettings(settingsUpdates);
 
     this.isProcessing = false;
-    console.log(
-      `[News Ingestion Completed] Published: ${storiesPublished}, Rejected: ${storiesRejected} (Old: ${storiesRejectedOld}, Dup: ${storiesRejectedDuplicate}, Invalid Date: ${storiesInvalidDate}), Errors: ${errors.length}, Duration: ${durationMs}ms`
-    );
+    const summaryMsg = storiesPublished > 0
+      ? `[News Ingestion Completed] ${storiesPublished} new stories published, ${storiesRejectedDuplicate} existing up to date, ${storiesRejectedOld} archived. Errors: ${errors.length} (${durationMs}ms)`
+      : `[News Ingestion Completed] All feeds up to date. 0 new stories needed, ${storiesRejectedDuplicate} verified, ${storiesRejectedOld} archived. Errors: ${errors.length} (${durationMs}ms)`;
+    console.log(summaryMsg);
     return log;
   }
 
   public getStatus() {
     const settings = db.getSettings();
+    const lastSuccessful = db.getLastSuccessfulSync();
     return {
       isRunning: this.isProcessing,
       lastRunTime: settings.lastAutomationRun,
+      lastSuccessfulRun: lastSuccessful,
       nextScheduledTime: settings.nextAutomationRun,
       intervalMinutes: this.intervalMinutes,
       totalStoriesProcessed: settings.totalIngested,
@@ -473,3 +599,11 @@ export class NewsIngestionEngine {
 }
 
 export const newsIngestionEngine = new NewsIngestionEngine();
+
+/**
+ * Top-level Run News Sync Now testing & invocation function
+ * Can be executed programmatically, via Netlify Scheduled Functions, CLI, or API endpoints.
+ */
+export async function runNewsSyncNow(triggerType: "scheduled" | "manual" = "manual"): Promise<AutomationLog> {
+  return newsIngestionEngine.runIngestionCycle(triggerType);
+}

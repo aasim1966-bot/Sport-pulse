@@ -45,18 +45,19 @@ export async function processAndRewriteSportsNews(rawStory: {
     return fallbackRewrite(rawStory);
   }
 
-  const prompt = `You are a chief sports editor and senior journalist for SportPulse, an international sports news publication with the tagline "Every Game. Every Moment."
+  const prompt = `You are a chief sports editor and senior journalist for Sports Pulse, an international sports news network with the tagline "Every Game. Every Moment."
 
-Your task is to take an incoming sports dispatch, verify the core facts, and produce a genuinely original, captivating, modern rewrite suitable for a high-traffic sports network.
+Your task is to take an incoming sports wire dispatch, verify the core facts, and produce a genuinely original, captivating, modern sports article written explicitly as an original Sports Pulse report.
 
-CRITICAL FACTUAL INTEGRITY RULES:
-1. NEVER invent, hallucinate, or fabricate facts, scores, outcomes, quotes, player transfers, or dates.
-2. Retain all verified names of players, coaches, teams, scores, tournament stages, and statistics.
-3. Write in an active, punchy, authoritative journalistic tone (similar to BBC Sport, The Athletic, or ESPN).
-4. Organize the article with clear paragraphs and a natural narrative flow.
+EDITORIAL REQUIREMENTS:
+1. Every news piece must be authored and presented as an original Sports Pulse dispatch.
+2. In the opening or conclusion of the article, frame the reporting naturally in the voice of Sports Pulse (e.g., "Sports Pulse reports...", "Sports Pulse analysis reveals...", "According to match dispatches monitored by Sports Pulse...").
+3. Retain 100% factual accuracy: all player names, clubs, final scores, tournament stages, and direct quotes must remain exact.
+4. Active, energetic journalistic tone (comparable to The Athletic, ESPN, BBC Sport).
+5. Always generate 4-6 clean hashtag-friendly tags starting with "SportsPulse".
 
 INPUT DISPATCH:
-- Source: ${rawStory.source}
+- Source Wire: ${rawStory.source}
 - Source Headline: ${rawStory.title}
 - Source Text/Snippet: ${rawStory.content || rawStory.title}
 - Category Hint: ${rawStory.categoryHint || "General"}
@@ -68,14 +69,14 @@ Respond with structured JSON adhering to the required schema.`;
       model: "gemini-3.7-flash",
       contents: prompt,
       config: {
-        systemInstruction: "You are an expert sports journalist. Always output strict JSON matching the schema.",
+        systemInstruction: "You are the chief editor at Sports Pulse Global Newsroom. Always output strict JSON matching the schema.",
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
           properties: {
             headline: {
               type: Type.STRING,
-              description: "A catchy, original, non-clickbait sports headline written with punchy journalistic clarity.",
+              description: "A catchy, original, non-clickbait sports headline written with punchy journalistic clarity for Sports Pulse.",
             },
             summary: {
               type: Type.STRING,
@@ -83,7 +84,7 @@ Respond with structured JSON adhering to the required schema.`;
             },
             fullArticle: {
               type: Type.STRING,
-              description: "Full rewritten sports story in rich journalistic prose (3-5 comprehensive paragraphs) preserving all facts, scores, and quotes.",
+              description: "Full rewritten sports story in rich journalistic prose (3-5 comprehensive paragraphs) written from Sports Pulse perspective preserving all facts, scores, and quotes.",
             },
             category: {
               type: Type.STRING,
@@ -92,7 +93,7 @@ Respond with structured JSON adhering to the required schema.`;
             tags: {
               type: Type.ARRAY,
               items: { type: Type.STRING },
-              description: "4-6 relevant searchable tags (e.g. ['Premier League', 'Arsenal', 'Mikel Arteta', 'Transfer News']).",
+              description: "4-6 relevant searchable tags (e.g. ['SportsPulse', 'PremierLeague', 'Arsenal', 'MikelArteta']).",
             },
             estimatedReadTime: {
               type: Type.INTEGER,
@@ -142,12 +143,20 @@ Respond with structured JSON adhering to the required schema.`;
       category = rawStory.categoryHint as SportCategory;
     }
 
+    const tags: string[] = Array.isArray(parsed.tags) && parsed.tags.length > 0
+      ? parsed.tags
+      : ["SportsPulse", category, "SportsNews"];
+
+    if (!tags.some(t => t.toLowerCase().includes("sportspulse"))) {
+      tags.unshift("SportsPulse");
+    }
+
     return {
       headline: parsed.headline || cleanHeadline(rawStory.title),
       summary: parsed.summary || rawStory.title,
       fullArticle: parsed.fullArticle || rawStory.content || rawStory.title,
       category,
-      tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : ["Sports", category],
+      tags,
       estimatedReadTime: Number(parsed.estimatedReadTime) || Math.max(2, Math.ceil((rawStory.content?.length || 300) / 400)),
       teamsOrAthletes: Array.isArray(parsed.teamsOrAthletes) ? parsed.teamsOrAthletes : [],
       isBreakingPriority: Boolean(parsed.isBreakingPriority),
@@ -203,9 +212,9 @@ function fallbackRewrite(rawStory: {
   return {
     headline,
     summary,
-    fullArticle: text.length > 100 ? text : `${headline}. Initial reports from ${rawStory.source} indicate ongoing developments in this matchup. SportPulse editors are monitoring the event as more official match details and post-game reactions emerge.`,
+    fullArticle: text.length > 100 ? `${text}\n\nSports Pulse continues to monitor this matchup and will provide updated scores, reaction, and analysis as official post-game dispatches unfold.` : `${headline}. Sports Pulse sports editors are monitoring official wire reports from ${rawStory.source} as this sporting event develops.`,
     category,
-    tags: [category, rawStory.source, "SportPulse Dispatch"],
+    tags: ["SportsPulse", category, rawStory.source.replace(/\s+/g, '')],
     estimatedReadTime: Math.max(2, Math.ceil(text.length / 350)),
     teamsOrAthletes: [],
     isBreakingPriority: isBreaking,

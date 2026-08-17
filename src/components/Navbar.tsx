@@ -23,6 +23,24 @@ interface NavbarProps {
   isDark: boolean;
   onToggleTheme: () => void;
   isAutoIngesting: boolean;
+  lastSuccessfulSync?: string | null;
+  onRunSyncNow?: () => void;
+}
+
+function formatRelativeTime(isoString?: string | null): string {
+  if (!isoString) return 'Just now';
+  try {
+    const date = new Date(isoString);
+    if (isNaN(date.getTime())) return 'Just now';
+    const now = Date.now();
+    const diffSec = Math.max(0, Math.floor((now - date.getTime()) / 1000));
+    if (diffSec < 45) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return 'Just now';
+  }
 }
 
 const CATEGORIES: { label: string; value: SportCategory | 'All'; icon?: string }[] = [
@@ -47,6 +65,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isDark,
   onToggleTheme,
   isAutoIngesting,
+  lastSuccessfulSync,
+  onRunSyncNow,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -69,15 +89,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5 text-slate-400">
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            {/* Real Last Successful Sync Indicator with Quick Run Sync Button */}
+            <div className="flex items-center gap-1.5 text-slate-400 bg-slate-900/90 px-2 py-0.5 rounded border border-slate-800">
               <RefreshCw
                 className={`h-3 w-3 ${isAutoIngesting ? 'animate-spin text-amber-400' : 'text-emerald-400'}`}
               />
-              <span className="hidden md:inline text-[11px]">
-                {isAutoIngesting ? 'Ingesting Feeds...' : '15-Min Auto-Sync Active'}
+              <span className="text-[11px] font-medium">
+                {isAutoIngesting ? (
+                  <span className="text-amber-400 font-semibold">Syncing Feeds...</span>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline text-slate-400">Last Sync: </span>
+                    <span className="text-slate-200 font-semibold">{formatRelativeTime(lastSuccessfulSync)}</span>
+                  </>
+                )}
               </span>
             </div>
+
+            {onRunSyncNow && (
+              <button
+                id="navbar-run-sync-btn"
+                onClick={onRunSyncNow}
+                disabled={isAutoIngesting}
+                className="hidden md:flex items-center gap-1 text-[11px] font-bold text-rose-400 hover:text-rose-300 bg-rose-950/40 hover:bg-rose-900/50 px-2 py-0.5 rounded border border-rose-800/60 transition disabled:opacity-50"
+                title="Run News Sync Now (Fetch & Process Latest RSS Feeds)"
+              >
+                <RefreshCw className={`h-2.5 w-2.5 ${isAutoIngesting ? 'animate-spin' : ''}`} />
+                <span>Run Sync</span>
+              </button>
+            )}
 
             <button
               id="admin-dashboard-btn"
@@ -86,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               title="Admin Ingestion & Editorial Dashboard"
             >
               <Settings className="h-3 w-3 text-rose-400" />
-              <span>Admin Studio</span>
+              <span className="hidden xs:inline">Admin Studio</span>
             </button>
           </div>
         </div>
@@ -106,7 +147,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-display text-2xl font-black tracking-tight text-white">
-                  SPORT<span className="text-rose-500">PULSE</span>
+                  SPORTS <span className="text-rose-500">PULSE</span>
                 </span>
               </div>
               <p className="text-[10px] uppercase font-bold tracking-widest text-slate-400">

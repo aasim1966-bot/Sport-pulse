@@ -214,7 +214,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-xl font-black text-white">
-                  SportPulse Admin Studio & Automation
+                  Sports Pulse Admin Studio & Automation
                 </h2>
                 <span className="rounded bg-rose-950 border border-rose-800 px-2 py-0.5 text-[10px] font-bold text-rose-400">
                   CRON 15-MIN ENGINE
@@ -279,14 +279,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
                 <span className="text-[11px] font-bold uppercase text-slate-400">
-                  Scheduler Cycle
+                  Scheduler Engine
                 </span>
                 <p className="font-display text-2xl font-black text-white mt-1">
                   Every 15 min
                 </p>
-                <span className="text-[10px] text-amber-400 font-semibold">
-                  Next: {new Date(status.nextScheduledTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
+                <div className="flex flex-col text-[10px] mt-1 gap-0.5">
+                  <span className="text-emerald-400 font-semibold">
+                    Last Sync: {status.lastSuccessfulRun ? new Date(status.lastSuccessfulRun).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Active'}
+                  </span>
+                  <span className="text-amber-400 font-medium">
+                    Next: {status.nextScheduledTime ? new Date(status.nextScheduledTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'In 15m'}
+                  </span>
+                </div>
               </div>
             </div>
           )}
@@ -301,7 +306,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50 transition shadow-md shadow-rose-950/40"
               >
                 <RefreshCw className={`h-4 w-4 ${triggering ? 'animate-spin' : ''}`} />
-                <span>{triggering ? 'Running Multi-Source Ingestion...' : 'Run Ingestion Cycle Now'}</span>
+                <span>{triggering ? 'Running News Sync...' : 'Run News Sync Now'}</span>
               </button>
 
               <button
@@ -313,10 +318,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
 
-            <div className="text-xs text-slate-400">
-              Last automated run:{' '}
-              <span className="text-slate-200 font-semibold">
-                {status?.lastRunTime ? new Date(status.lastRunTime).toLocaleTimeString() : 'Just now'}
+            <div className="text-xs text-slate-400 flex items-center gap-2">
+              <span>Last Successful Sync:</span>
+              <span className="text-emerald-400 font-semibold bg-emerald-950/40 border border-emerald-800/60 px-2 py-0.5 rounded">
+                {status?.lastSuccessfulRun
+                  ? new Date(status.lastSuccessfulRun).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                  : status?.lastRunTime
+                  ? new Date(status.lastRunTime).toLocaleTimeString()
+                  : 'Just now'}
               </span>
             </div>
           </div>

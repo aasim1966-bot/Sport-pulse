@@ -95,6 +95,7 @@ export interface FeedSource {
 export interface AutomationStatus {
   isRunning: boolean;
   lastRunTime: string | null;
+  lastSuccessfulRun?: string | null;
   nextScheduledTime: string;
   intervalMinutes: number;
   totalStoriesProcessed: number;

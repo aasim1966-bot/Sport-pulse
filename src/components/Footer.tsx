@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
             </div>
             <div>
               <span className="font-display text-xl font-black text-white">
-                SPORT<span className="text-rose-500">PULSE</span>
+                SPORTS <span className="text-rose-500">PULSE</span>
               </span>
               <p className="text-xs text-slate-400">Every Game. Every Moment.</p>
             </div>
@@ -34,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition"
-              title="Syndicate SportPulse news via standard RSS 2.0"
+              title="Syndicate Sports Pulse news via standard RSS 2.0"
             >
               <Rss className="h-3.5 w-3.5 text-amber-500" />
               <span>RSS 2.0 Feed</span>
@@ -149,7 +149,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
             Editorial Standards
           </p>
           <p className="text-[11px] leading-relaxed text-slate-400">
-            SportPulse operates an automated 15-minute multi-feed ingestion system powered by state-of-the-art AI synthesis. All scores, player names, stats, and quotes are strictly fact-preserved with direct original source attribution.
+            Sports Pulse operates an automated 15-minute multi-feed ingestion system powered by state-of-the-art AI synthesis. All scores, player names, stats, and quotes are strictly fact-preserved with direct original source attribution.
           </p>
         </div>
 
@@ -167,7 +167,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
               Verified Legally Usable Photography
             </div>
             <div className="text-slate-500 pt-1">
-              v2.4.0 Engine • Server Cron 15m
+              v2.5.0 Engine • Server Cron 15m
             </div>
           </div>
         </div>
@@ -175,7 +175,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
 
       {/* Bottom Copyright */}
       <div className="border-t border-slate-900 bg-slate-950/80 px-4 py-4 text-center text-[11px] text-slate-400">
-        © {new Date().getFullYear()} SportPulse Network. &ldquo;Every Game. Every Moment.&rdquo; All sports news dispatches are property of their respective originating leagues and news agencies with attribution.
+        © {new Date().getFullYear()} Sports Pulse Network. &ldquo;Every Game. Every Moment.&rdquo; All sports news dispatches are property of their respective originating leagues and news agencies with attribution.
       </div>
     </footer>
   );

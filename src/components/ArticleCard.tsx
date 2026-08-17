@@ -1,5 +1,7 @@
 import React from 'react';
-import { Clock, Eye, Heart, Sparkles, ExternalLink, Zap } from 'lucide-react';
+import { Clock, Eye, Heart, Sparkles, ExternalLink, Zap, Shield } from 'lucide-react';
+import { SocialShareBar } from './SocialShareBar';
+import { SafeNewsImage } from './SafeNewsImage';
 import type { Article } from '../types';
 
 interface ArticleCardProps {
@@ -40,10 +42,10 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         className="group flex flex-col sm:flex-row cursor-pointer gap-4 rounded-xl border border-slate-800 bg-slate-900/80 p-4 transition-all duration-200 hover:border-slate-700 hover:bg-slate-900 shadow-sm"
       >
         <div className="relative aspect-[16/10] sm:w-56 shrink-0 overflow-hidden rounded-lg bg-slate-950">
-          <img
+          <SafeNewsImage
             src={article.imageUrl}
             alt={article.imageAlt}
-            referrerPolicy="no-referrer"
+            category={article.category}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           {article.isBreaking && (
@@ -63,14 +65,17 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 
         <div className="flex flex-1 flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
               <span className="text-rose-400 font-bold uppercase">{article.category}</span>
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {article.readTimeMinutes} min read
               </span>
               <span>•</span>
-              <span>{article.originalSource}</span>
+              <span className="text-slate-300 font-bold flex items-center gap-1">
+                <Shield className="h-3 w-3 text-rose-500" />
+                Sports Pulse Desk
+              </span>
             </div>
 
             <h3 className="font-display text-base sm:text-lg font-bold text-white group-hover:text-rose-400 transition-colors line-clamp-2 leading-snug">
@@ -82,18 +87,21 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             </p>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-800/80 pt-2 text-xs text-slate-400">
+          <div className="mt-3 flex flex-wrap items-center justify-between border-t border-slate-800/80 pt-2 text-xs text-slate-400 gap-2">
             <span className="text-[11px] text-slate-400">
               Published: {formatPSTDate(article.publishedAt)}
             </span>
 
-            <div className="flex items-center gap-3 text-[11px]">
-              <span className="flex items-center gap-1">
-                <Eye className="h-3 w-3" /> {article.views.toLocaleString()}
-              </span>
-              <span className="flex items-center gap-1 text-rose-400 font-semibold">
-                <Heart className="h-3 w-3" /> {article.likes}
-              </span>
+            <div className="flex items-center gap-3 text-[11px]" onClick={(e) => e.stopPropagation()}>
+              <SocialShareBar article={article} variant="compact" showLabel={false} />
+              <div className="flex items-center gap-3 pl-2 border-l border-slate-800">
+                <span className="flex items-center gap-1">
+                  <Eye className="h-3 w-3" /> {article.views.toLocaleString()}
+                </span>
+                <span className="flex items-center gap-1 text-rose-400 font-semibold">
+                  <Heart className="h-3 w-3" /> {article.likes}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -108,10 +116,10 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       className="group flex flex-col cursor-pointer overflow-hidden rounded-xl border border-slate-800 bg-slate-900/80 transition-all duration-200 hover:border-slate-700 hover:bg-slate-900 shadow-sm"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
-        <img
+        <SafeNewsImage
           src={article.imageUrl}
           alt={article.imageAlt}
-          referrerPolicy="no-referrer"
+          category={article.category}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
@@ -143,7 +151,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               <Clock className="h-3 w-3 text-rose-400" /> {article.readTimeMinutes} min read
             </span>
             <span>•</span>
-            <span className="truncate">{article.originalSource}</span>
+            <span className="text-slate-300 font-bold truncate">Sports Pulse Wire</span>
           </div>
 
           <h3 className="font-display text-base font-bold text-white group-hover:text-rose-400 transition-colors line-clamp-2 leading-snug">
@@ -155,18 +163,21 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400">
+        <div className="mt-4 flex flex-wrap items-center justify-between border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400 gap-2">
           <span>
             {formatPSTDate(article.publishedAt)}
           </span>
 
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1 text-slate-400">
-              <Eye className="h-3 w-3" /> {article.views}
-            </span>
-            <span className="flex items-center gap-1 text-rose-400 font-medium">
-              <Heart className="h-3 w-3" /> {article.likes}
-            </span>
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <SocialShareBar article={article} variant="compact" showLabel={false} />
+            <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
+              <span className="flex items-center gap-1 text-slate-400">
+                <Eye className="h-3 w-3" /> {article.views}
+              </span>
+              <span className="flex items-center gap-1 text-rose-400 font-medium">
+                <Heart className="h-3 w-3" /> {article.likes}
+              </span>
+            </div>
           </div>
         </div>
       </div>

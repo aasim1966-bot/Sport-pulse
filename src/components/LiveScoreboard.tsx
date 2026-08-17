@@ -36,12 +36,65 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
     return m.sport.toLowerCase() === selectedSport.toLowerCase();
   });
 
+  const renderMatchCard = (match: LiveMatch, isCompact = false) => (
+    <div
+      key={match.id}
+      id={`score-chip-${match.id}`}
+      className={`flex shrink-0 items-center gap-2 rounded-lg bg-slate-950/80 border border-slate-800 hover:border-slate-700 px-3 py-1.5 transition text-xs shadow-sm ${
+        isCompact ? 'min-w-[240px]' : ''
+      }`}
+    >
+      <div className="flex flex-col">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+          <span>{match.sport}</span>
+          <span>•</span>
+          <span className="text-slate-400 truncate max-w-[120px]">{match.tournament}</span>
+        </div>
+
+        {match.leaderboard ? (
+          <div className="flex items-center gap-2 font-bold text-slate-200 mt-0.5">
+            <span className="text-rose-400">{match.homeTeam}</span>
+            <span className="text-[10px] bg-rose-950 text-rose-300 px-1 rounded">
+              {match.homeScore}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 font-bold text-slate-200 mt-0.5">
+            <span>{match.homeTeam}</span>
+            <span className="text-rose-400">{match.homeScore}</span>
+            <span className="text-slate-600">-</span>
+            <span className="text-rose-400">{match.awayScore}</span>
+            <span>{match.awayTeam}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col items-end border-l border-slate-800 pl-2">
+        <span
+          className={`rounded px-1.5 py-0.2 text-[9px] font-black uppercase tracking-wider ${
+            match.status === 'LIVE'
+              ? 'bg-rose-600 text-white animate-pulse'
+              : match.status === 'FINISHED'
+              ? 'bg-slate-800 text-slate-400'
+              : 'bg-amber-500/20 text-amber-300'
+          }`}
+        >
+          {match.timeOrDate}
+        </span>
+        <span className="text-[9px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">
+          {match.statusDetail}
+        </span>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      {/* Homepage Compact Score Bar */}
-      <div className="w-full bg-slate-900/90 border-b border-slate-800 py-2.5 px-4 overflow-x-auto no-scrollbar">
+      {/* Homepage Continuous Moving Score Bar */}
+      <div className="w-full bg-slate-900/95 border-b border-slate-800 py-2 px-3 sm:px-4 overflow-hidden relative shadow-inner">
         <div className="mx-auto flex max-w-7xl items-center gap-3">
-          <div className="flex shrink-0 items-center gap-1.5 border-r border-slate-700/80 pr-3">
+          {/* Live Badge (Static anchor) */}
+          <div className="flex shrink-0 items-center gap-1.5 bg-slate-900 border-r border-slate-700/80 pr-3 z-10">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
@@ -51,56 +104,14 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
-            {matches.map((match) => (
-              <div
-                key={match.id}
-                id={`score-chip-${match.id}`}
-                className="flex shrink-0 items-center gap-2 rounded-lg bg-slate-950/80 border border-slate-800 hover:border-slate-700 px-3 py-1.5 transition text-xs shadow-sm"
-              >
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
-                    <span>{match.sport}</span>
-                    <span>•</span>
-                    <span className="text-slate-400 truncate max-w-[120px]">{match.tournament}</span>
-                  </div>
-
-                  {match.leaderboard ? (
-                    <div className="flex items-center gap-2 font-bold text-slate-200 mt-0.5">
-                      <span className="text-rose-400">{match.homeTeam}</span>
-                      <span className="text-[10px] bg-rose-950 text-rose-300 px-1 rounded">
-                        {match.homeScore}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 font-bold text-slate-200 mt-0.5">
-                      <span>{match.homeTeam}</span>
-                      <span className="text-rose-400">{match.homeScore}</span>
-                      <span className="text-slate-600">-</span>
-                      <span className="text-rose-400">{match.awayScore}</span>
-                      <span>{match.awayTeam}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col items-end border-l border-slate-800 pl-2">
-                  <span
-                    className={`rounded px-1.5 py-0.2 text-[9px] font-black uppercase tracking-wider ${
-                      match.status === 'LIVE'
-                        ? 'bg-rose-600 text-white animate-pulse'
-                        : match.status === 'FINISHED'
-                        ? 'bg-slate-800 text-slate-400'
-                        : 'bg-amber-500/20 text-amber-300'
-                    }`}
-                  >
-                    {match.timeOrDate}
-                  </span>
-                  <span className="text-[9px] text-slate-400 font-medium mt-0.5">
-                    {match.statusDetail}
-                  </span>
-                </div>
-              </div>
-            ))}
+          {/* Continuous Moving Ticker Track (Loops seamlessly) */}
+          <div className="flex-1 overflow-hidden relative group">
+            <div className="animate-ticker flex items-center gap-3">
+              {/* First copy */}
+              {matches.map((match) => renderMatchCard(match, true))}
+              {/* Duplicate copy for infinite loop */}
+              {matches.map((match) => renderMatchCard({ ...match, id: `${match.id}-dup` }, true))}
+            </div>
           </div>
         </div>
       </div>
@@ -117,7 +128,7 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
                 </div>
                 <div>
                   <h2 className="font-display text-lg font-bold text-white">
-                    SportPulse Match Centre
+                    Sports Pulse Match Centre
                   </h2>
                   <p className="text-xs text-slate-400">
                     Official scores, fixtures, statistics and standings
@@ -139,17 +150,17 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
                 onClick={() => setActiveTab('matches')}
                 className={`border-b-2 px-4 py-2 text-xs font-bold transition ${
                   activeTab === 'matches'
-                    ? 'border-rose-500 text-white'
+                    ? 'border-rose-500 text-rose-400'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Live Scores & Fixtures
+                Fixtures &amp; Scores
               </button>
               <button
                 onClick={() => setActiveTab('standings')}
                 className={`border-b-2 px-4 py-2 text-xs font-bold transition ${
                   activeTab === 'standings'
-                    ? 'border-rose-500 text-white'
+                    ? 'border-rose-500 text-rose-400'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -157,110 +168,136 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
               </button>
             </div>
 
-            {/* Drawer Body Content */}
+            {/* Content Body */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {activeTab === 'matches' ? (
                 <>
-                  {/* Sport Filter Chips */}
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
-                    {sportsFilter.map((s) => (
+                  {/* Sports Filter Chips */}
+                  <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                    {sportsFilter.map((sport) => (
                       <button
-                        key={s}
-                        onClick={() => setSelectedSport(s)}
+                        key={sport}
+                        onClick={() => setSelectedSport(sport)}
                         className={`rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap transition ${
-                          selectedSport === s
+                          selectedSport === sport
                             ? 'bg-rose-600 text-white'
-                            : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white'
+                            : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                         }`}
                       >
-                        {s}
+                        {sport}
                       </button>
                     ))}
                   </div>
 
-                  {/* Match Cards List */}
+                  {/* Matches List */}
                   <div className="space-y-3">
-                    {filteredMatches.map((match) => (
-                      <div
-                        key={match.id}
-                        className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 hover:border-slate-700 transition shadow-sm"
-                      >
-                        <div className="flex items-center justify-between mb-3 border-b border-slate-800/80 pb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-rose-400 uppercase">
-                              {match.sport}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-300">
+                    {filteredMatches.length === 0 ? (
+                      <div className="py-12 text-center text-slate-500 text-sm">
+                        No live fixtures scheduled for this category today.
+                      </div>
+                    ) : (
+                      filteredMatches.map((match) => (
+                        <div
+                          key={match.id}
+                          className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 transition hover:border-slate-700"
+                        >
+                          <div className="flex items-center justify-between border-b border-slate-800/60 pb-2.5 text-xs text-slate-400">
+                            <span className="font-semibold text-rose-400">
                               {match.tournament}
                             </span>
+                            <span
+                              className={`rounded px-2 py-0.5 font-bold uppercase tracking-wider ${
+                                match.status === 'LIVE'
+                                  ? 'bg-rose-600 text-white animate-pulse'
+                                  : match.status === 'FINISHED'
+                                  ? 'bg-slate-800 text-slate-300'
+                                  : 'bg-amber-500/20 text-amber-300'
+                              }`}
+                            >
+                              {match.statusDetail || match.timeOrDate}
+                            </span>
                           </div>
 
-                          <span
-                            className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
-                              match.status === 'LIVE'
-                                ? 'bg-rose-600 text-white animate-pulse'
-                                : 'bg-slate-800 text-slate-400'
-                            }`}
-                          >
-                            {match.statusDetail}
-                          </span>
-                        </div>
-
-                        {match.leaderboard ? (
-                          <div className="space-y-1.5">
-                            <p className="text-xs font-bold text-slate-400 mb-2">Race Leaderboard:</p>
-                            {match.leaderboard.map((lb) => (
-                              <div
-                                key={lb.position}
-                                className="flex items-center justify-between rounded bg-slate-950/70 px-3 py-1.5 text-xs"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-rose-400">P{lb.position}</span>
-                                  <span className="font-semibold text-white">{lb.name}</span>
-                                  <span className="text-[10px] text-slate-400">({lb.team})</span>
+                          {match.leaderboard ? (
+                            <div className="pt-3 space-y-2">
+                              <p className="text-xs font-bold text-slate-300">
+                                Race Classification (Top Finishers)
+                              </p>
+                              {match.leaderboard.map((item) => (
+                                <div
+                                  key={item.position}
+                                  className="flex items-center justify-between text-xs py-1 px-2 rounded bg-slate-950/40 border border-slate-800/40"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-rose-400 w-4">
+                                      #{item.position}
+                                    </span>
+                                    <span className="font-semibold text-slate-200">
+                                      {item.name}
+                                    </span>
+                                    <span className="text-slate-500 text-[11px]">
+                                      ({item.team})
+                                    </span>
+                                  </div>
+                                  <span className="font-mono text-slate-400 font-medium">
+                                    {item.gap}
+                                  </span>
                                 </div>
-                                <span className="font-mono text-xs text-slate-300">{lb.gap}</span>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 items-center py-4 text-center">
+                              <div className="flex flex-col items-center">
+                                <span className="text-sm font-bold text-slate-100">
+                                  {match.homeTeam}
+                                </span>
                               </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-7 items-center gap-2 my-2">
-                            <div className="col-span-3 text-right">
-                              <p className="text-sm font-bold text-white">{match.homeTeam}</p>
-                            </div>
-                            <div className="col-span-1 text-center bg-slate-950 py-1.5 rounded-lg border border-slate-800 font-mono text-base font-black text-rose-400">
-                              {match.homeScore} : {match.awayScore}
-                            </div>
-                            <div className="col-span-3 text-left">
-                              <p className="text-sm font-bold text-white">{match.awayTeam}</p>
-                            </div>
-                          </div>
-                        )}
 
-                        {match.keyStat && (
-                          <div className="mt-3 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-between">
-                            <span className="truncate text-slate-300 font-medium">
+                              <div className="flex flex-col items-center">
+                                <div className="text-2xl font-black tracking-tight text-white">
+                                  {match.homeScore}
+                                  <span className="mx-2 text-slate-600 font-light">-</span>
+                                  {match.awayScore}
+                                </div>
+                                <span className="text-[11px] font-bold text-rose-400 mt-0.5">
+                                  {match.timeOrDate}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-col items-center">
+                                <span className="text-sm font-bold text-slate-100">
+                                  {match.awayTeam}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          {match.keyStat && (
+                            <div className="mt-2 rounded bg-slate-950/60 p-2 text-center text-xs text-slate-400 border border-slate-800/40 font-mono">
                               {match.keyStat}
-                            </span>
-                            <span className="flex items-center gap-1 text-[10px] text-slate-400 shrink-0 ml-2">
+                            </div>
+                          )}
+
+                          {match.venue && (
+                            <div className="mt-2 flex items-center justify-center gap-1 text-[11px] text-slate-500">
                               <MapPin className="h-3 w-3" />
-                              {match.venue}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                              <span>{match.venue}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
                 </>
               ) : (
+                /* Standings Tab */
                 <div className="space-y-4">
-                  {/* League Switcher */}
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <div className="flex gap-2 border-b border-slate-800 pb-2">
                     {Object.keys(standings).map((league) => (
                       <button
                         key={league}
                         onClick={() => setSelectedLeague(league)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                           selectedLeague === league
                             ? 'bg-rose-600 text-white'
                             : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
@@ -271,29 +308,45 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
                     ))}
                   </div>
 
-                  {/* Standings Table */}
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-950 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <thead className="border-b border-slate-800 bg-slate-950/80 text-[11px] text-slate-400 font-bold uppercase">
                         <tr>
-                          <th className="p-3">Pos</th>
-                          <th className="p-3">Team / Athlete</th>
-                          <th className="p-3 text-center">P</th>
-                          <th className="p-3 text-center">W</th>
-                          <th className="p-3 text-center">L</th>
-                          <th className="p-3 text-right">Pts / %</th>
+                          <th className="py-2.5 px-3">#</th>
+                          <th className="py-2.5 px-3">Team</th>
+                          <th className="py-2.5 px-2 text-center">P</th>
+                          <th className="py-2.5 px-2 text-center">W</th>
+                          <th className="py-2.5 px-2 text-center">D</th>
+                          <th className="py-2.5 px-2 text-center">L</th>
+                          <th className="py-2.5 px-2 text-center">GD</th>
+                          <th className="py-2.5 px-3 text-right">Pts</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800 text-slate-200">
+                      <tbody className="divide-y divide-slate-800/60 font-medium">
                         {(standings[selectedLeague] || []).map((row) => (
-                          <tr key={row.team} className="hover:bg-slate-800/50 transition">
-                            <td className="p-3 font-bold text-rose-400">#{row.position}</td>
-                            <td className="p-3 font-semibold text-white">{row.team}</td>
-                            <td className="p-3 text-center text-slate-400">{row.played}</td>
-                            <td className="p-3 text-center text-emerald-400">{row.won}</td>
-                            <td className="p-3 text-center text-rose-400">{row.lost}</td>
-                            <td className="p-3 text-right font-bold text-white">
-                              {row.points !== undefined ? `${row.points} pts` : row.winPct}
+                          <tr
+                            key={row.team}
+                            className="hover:bg-slate-800/40 transition text-slate-300"
+                          >
+                            <td className="py-2.5 px-3 font-bold text-rose-400">
+                              {row.position}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-white">
+                              {row.team}
+                            </td>
+                            <td className="py-2.5 px-2 text-center text-slate-400">
+                              {row.played}
+                            </td>
+                            <td className="py-2.5 px-2 text-center text-slate-400">{row.won}</td>
+                            <td className="py-2.5 px-2 text-center text-slate-400">
+                              {row.drawn}
+                            </td>
+                            <td className="py-2.5 px-2 text-center text-slate-400">{row.lost}</td>
+                            <td className="py-2.5 px-2 text-center text-slate-400">
+                              {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold text-rose-400 text-sm">
+                              {row.points}
                             </td>
                           </tr>
                         ))}
@@ -302,11 +355,6 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Drawer Footer Notice */}
-            <div className="border-t border-slate-800 bg-slate-900/80 p-3 text-center text-[11px] text-slate-400">
-              <span className="font-semibold text-slate-300">Data Source:</span> Official International Sports Feeds & Leagues. Updates every 60 seconds.
             </div>
           </div>
         </div>

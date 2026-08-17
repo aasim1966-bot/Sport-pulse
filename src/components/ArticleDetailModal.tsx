@@ -3,21 +3,19 @@ import {
   X,
   Clock,
   Calendar,
-  Share2,
   ExternalLink,
   Heart,
   Eye,
   Sparkles,
   ChevronLeft,
   ChevronRight,
-  Check,
-  Twitter,
-  Facebook,
-  Linkedin,
-  MessageCircle,
   Zap,
-  Bookmark,
+  Shield,
+  Award,
 } from 'lucide-react';
+import { SocialShareBar } from './SocialShareBar';
+import { SafeNewsImage } from './SafeNewsImage';
+import { updateClientOpenGraphMeta } from '../lib/share';
 import type { Article } from '../types';
 
 interface ArticleDetailModalProps {
@@ -43,7 +41,6 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -63,8 +60,15 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
         // Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        // Update document title for SEO
-        document.title = `${resData.article.title} | SportPulse`;
+        // Update document title and Open Graph & Twitter meta tags for live page
+        updateClientOpenGraphMeta({
+          title: resData.article.title,
+          slug: resData.article.slug,
+          summary: resData.article.summary,
+          imageUrl: resData.article.imageUrl,
+          category: resData.article.category,
+          publishedAt: resData.article.publishedAt,
+        });
       })
       .catch((err) => {
         setError(err.message || 'Failed to load article');
@@ -86,32 +90,6 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
     }
   };
 
-  const handleCopyLink = () => {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const shareOnTwitter = () => {
-    if (!data) return;
-    const text = encodeURIComponent(`${data.article.title} via @SportPulse\n`);
-    const url = encodeURIComponent(window.location.href);
-    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
-  };
-
-  const shareOnFacebook = () => {
-    const url = encodeURIComponent(window.location.href);
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
-  };
-
-  const shareOnLinkedIn = () => {
-    if (!data) return;
-    const url = encodeURIComponent(window.location.href);
-    const title = encodeURIComponent(data.article.title);
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}&title=${title}`, '_blank');
-  };
-
   const formatPSTDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
@@ -127,12 +105,6 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
     }
   };
 
-  const shareOnWhatsApp = () => {
-    if (!data) return;
-    const text = encodeURIComponent(`${data.article.title} - ${window.location.href}`);
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
-  };
-
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
       <div className="min-h-screen px-4 py-6 sm:px-6 md:py-10 flex justify-center">
@@ -142,9 +114,9 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
               <button
                 onClick={onClose}
-                className="hover:text-white transition flex items-center gap-1"
+                className="hover:text-white transition flex items-center gap-1 font-display font-black text-rose-500"
               >
-                SportPulse
+                SPORTS PULSE
               </button>
               <span>/</span>
               {data && (
@@ -154,20 +126,27 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
               )}
             </div>
 
-            <button
-              onClick={onClose}
-              className="rounded-full bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
-              title="Close article (Esc)"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-3">
+              {data && (
+                <div className="hidden sm:block">
+                  <SocialShareBar article={data.article} variant="compact" showLabel={false} />
+                </div>
+              )}
+              <button
+                onClick={onClose}
+                className="rounded-full bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
+                title="Close article (Esc)"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* Loading state */}
           {loading && (
             <div className="flex flex-col items-center justify-center p-20 text-slate-400">
               <div className="h-10 w-10 animate-spin rounded-full border-4 border-rose-500 border-t-transparent" />
-              <p className="mt-4 text-sm font-semibold">Loading story analysis...</p>
+              <p className="mt-4 text-sm font-semibold">Connecting to Sports Pulse Wire...</p>
             </div>
           )}
 
@@ -202,6 +181,10 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                   <Clock className="h-3.5 w-3.5 text-rose-500" />
                   {data.article.readTimeMinutes} min read
                 </span>
+                <span className="flex items-center gap-1 text-xs font-bold text-rose-400 bg-rose-950/40 border border-rose-800/50 rounded px-2 py-0.5">
+                  <Shield className="h-3 w-3" />
+                  Sports Pulse Verified Dispatch
+                </span>
               </div>
 
               {/* Headline */}
@@ -212,23 +195,24 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
               {/* Attribution & Timestamps Metadata Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-y border-slate-800 py-3.5 text-xs text-slate-400">
                 <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                    <span>
-                      Published: {formatPSTDate(data.article.publishedAt)}
-                    </span>
+                  <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
+                    <Award className="h-4 w-4 text-rose-500" />
+                    <span>Reported by: Sports Pulse Newsroom</span>
                   </div>
 
                   <span className="text-slate-700 hidden sm:inline">|</span>
 
-                  <div className="text-slate-400">
-                    Updated: {formatPSTDate(data.article.updatedAt)}
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                    <span>
+                      Published: {formatPSTDate(data.article.publishedAt)} (PST)
+                    </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-300">
-                    Source: {data.article.originalSource}
+                  <span className="font-medium text-slate-400">
+                    Wire verification: {data.article.originalSource}
                   </span>
                   <a
                     href={data.article.originalUrl}
@@ -236,7 +220,7 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[11px] font-bold text-rose-400 hover:bg-slate-700 hover:text-rose-300 transition"
                   >
-                    <span>Read Original</span>
+                    <span>View Wire</span>
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
@@ -245,13 +229,14 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
               {/* Hero Image with Legal Source Credit */}
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
                 <div className="relative aspect-[16/9] w-full">
-                  <img
+                  <SafeNewsImage
                     src={data.article.imageUrl}
                     alt={data.article.imageAlt}
-                    referrerPolicy="no-referrer"
+                    category={data.article.category}
+                    loading="eager"
                     className="h-full w-full object-cover"
                   />
-                  <div className="absolute bottom-3 right-3 rounded bg-slate-950/90 backdrop-blur-md px-2 py-1 text-[11px] font-medium text-slate-300 border border-slate-800">
+                  <div className="absolute bottom-3 right-3 rounded bg-slate-950/90 backdrop-blur-md px-2 py-1 text-[11px] font-medium text-slate-300 border border-slate-800 pointer-events-none">
                     Photo: {data.article.imageCredit}
                   </div>
                 </div>
@@ -264,7 +249,7 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
               <div className="rounded-xl border border-rose-500/20 bg-gradient-to-r from-rose-950/30 via-slate-900 to-slate-900 p-5 shadow-sm">
                 <div className="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase tracking-wider mb-2">
                   <Sparkles className="h-4 w-4" />
-                  <span>SportPulse Executive Summary</span>
+                  <span>Sports Pulse Executive Summary</span>
                 </div>
                 <p className="text-sm font-medium text-slate-200 leading-relaxed">
                   {data.article.summary}
@@ -280,23 +265,39 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                 ))}
               </div>
 
+              {/* Sign-off by Sports Pulse */}
+              <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/70 text-xs text-slate-400 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-rose-500"></span>
+                  <span className="font-semibold text-slate-300">
+                    Dispatched by Sports Pulse Global News Desk
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  Real-time 24/7 sports coverage
+                </span>
+              </div>
+
               {/* Tags and Key Entities */}
               {data.article.tags && data.article.tags.length > 0 && (
-                <div className="pt-6 border-t border-slate-800 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-400">Keywords:</span>
+                <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-400">Keywords & Hashtags:</span>
+                  <span className="rounded-full bg-rose-950/60 border border-rose-700/60 px-3 py-1 text-xs font-bold text-rose-300">
+                    #SportsPulse
+                  </span>
                   {data.article.tags.map((tag) => (
                     <span
                       key={tag}
                       className="rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300 border border-slate-700/60"
                     >
-                      #{tag}
+                      #{tag.replace(/\s+/g, '')}
                     </span>
                   ))}
                 </div>
               )}
 
               {/* Social Sharing & Engagement Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-y border-slate-800 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-y border-slate-800 py-4 bg-slate-950/40 rounded-xl px-4">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleLike}
@@ -316,44 +317,8 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-400 mr-1">Share:</span>
-                  <button
-                    onClick={shareOnTwitter}
-                    className="rounded-lg bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
-                    title="Share on X"
-                  >
-                    <Twitter className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={shareOnFacebook}
-                    className="rounded-lg bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
-                    title="Share on Facebook"
-                  >
-                    <Facebook className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={shareOnLinkedIn}
-                    className="rounded-lg bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
-                    title="Share on LinkedIn"
-                  >
-                    <Linkedin className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={shareOnWhatsApp}
-                    className="rounded-lg bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition"
-                    title="Share on WhatsApp"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={handleCopyLink}
-                    className="flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition"
-                  >
-                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Share2 className="h-4 w-4" />}
-                    <span>{copied ? 'Copied!' : 'Copy Link'}</span>
-                  </button>
-                </div>
+                {/* Social Share Bar with Facebook, Twitter, Instagram, LinkedIn & More */}
+                <SocialShareBar article={data.article} variant="expanded" showLabel={true} />
               </div>
 
               {/* Prev / Next Article Bar */}
@@ -400,7 +365,7 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                 <div className="pt-8 border-t border-slate-800">
                   <h3 className="font-display text-lg font-bold text-white mb-4 flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-rose-500"></span>
-                    More {data.article.category} Stories
+                    More {data.article.category} Stories from Sports Pulse
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -411,10 +376,10 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                         className="group flex cursor-pointer gap-3 rounded-xl border border-slate-800 bg-slate-950 p-3 hover:border-slate-700 transition"
                       >
                         <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-900">
-                          <img
+                          <SafeNewsImage
                             src={rel.imageUrl}
                             alt={rel.imageAlt}
-                            referrerPolicy="no-referrer"
+                            category={rel.category}
                             className="h-full w-full object-cover transition group-hover:scale-105"
                           />
                         </div>
@@ -426,7 +391,7 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
                             {rel.title}
                           </h4>
                           <span className="text-[10px] text-slate-400 mt-1 block">
-                            {rel.readTimeMinutes} min read
+                            {rel.readTimeMinutes} min read • Sports Pulse
                           </span>
                         </div>
                       </div>

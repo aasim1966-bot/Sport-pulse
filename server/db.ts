@@ -14,6 +14,7 @@ export interface DatabaseSchema {
   settings: {
     automationIntervalMinutes: number;
     lastAutomationRun: string | null;
+    lastSuccessfulRun?: string | null;
     nextAutomationRun: string;
     totalIngested: number;
     totalPublished: number;
@@ -25,6 +26,22 @@ export interface DatabaseSchema {
 }
 
 const DEFAULT_SOURCES: FeedSource[] = [
+  {
+    id: "espncricinfo",
+    name: "ESPN Cricinfo",
+    url: "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+    category: "Cricket",
+    enabled: true,
+    status: "healthy",
+  },
+  {
+    id: "toi-cricket",
+    name: "Times of India Cricket",
+    url: "https://timesofindia.indiatimes.com/rssfeeds/54829575.cms",
+    category: "Cricket",
+    enabled: true,
+    status: "healthy",
+  },
   {
     id: "bbc-top",
     name: "BBC Sport Global",
@@ -155,18 +172,46 @@ const INITIAL_MATCHES: LiveMatch[] = [
     keyStat: "Saka 34', Havertz 62' | Haaland 14'",
   },
   {
+    id: "match-cricket-sl-ind-01",
+    sport: "Cricket",
+    tournament: "India Tour of Sri Lanka 2026 - 1st Test",
+    homeTeam: "Sri Lanka",
+    awayTeam: "India",
+    homeScore: "184/5 (62 ov)",
+    awayScore: "512/7d (132 ov)",
+    status: "LIVE",
+    statusDetail: "Day 3 - Session 2",
+    timeOrDate: "LIVE",
+    venue: "Galle International Stadium, Galle",
+    keyStat: "Padikkal 151(218), Gill 114 | Suthar 3/42, Chandimal 48",
+  },
+  {
     id: "match-cricket-01",
     sport: "Cricket",
-    tournament: "ICC Men's T20 World Cup - Final",
-    homeTeam: "India",
-    awayTeam: "South Africa",
-    homeScore: "176/7 (20 ov)",
-    awayScore: "169/8 (20 ov)",
+    tournament: "The Hundred Women's Final 2026",
+    homeTeam: "Trent Rockets Women",
+    awayTeam: "Sunrisers Leeds Women",
+    homeScore: "142/3 (100b)",
+    awayScore: "118/8 (100b)",
     status: "FINISHED",
-    statusDetail: "India won by 7 runs",
+    statusDetail: "Rockets won by 24 runs",
     timeOrDate: "FT",
-    venue: "Kensington Oval, Barbados",
-    keyStat: "Kohli 76(59) | Bumrah 2/18",
+    venue: "Lord's Cricket Ground, London",
+    keyStat: "Sciver-Brunt 64*(41) | Gordon 3/14",
+  },
+  {
+    id: "match-cricket-02",
+    sport: "Cricket",
+    tournament: "One-Day Cup - Semi Final",
+    homeTeam: "Middlesex",
+    awayTeam: "Somerset",
+    homeScore: "284/6 (48.2 ov)",
+    awayScore: "281/9 (50 ov)",
+    status: "FINISHED",
+    statusDetail: "Middlesex won by 4 wkts",
+    timeOrDate: "FT",
+    venue: "Lord's, London",
+    keyStat: "Hollman 92(84), 2/45 | Kohler-Cadmore 88(74)",
   },
   {
     id: "match-nba-01",
@@ -537,6 +582,16 @@ class Database {
 
   public getSettings() {
     return this.data.settings;
+  }
+
+  public getLastSuccessfulSync(): string | null {
+    if (this.data.settings.lastSuccessfulRun) {
+      return this.data.settings.lastSuccessfulRun;
+    }
+    const successfulLog = this.data.automationLogs?.find(
+      (l) => l.status === "success" || (l.storiesPublished && l.storiesPublished > 0)
+    );
+    return successfulLog ? successfulLog.timestamp : this.data.settings.lastAutomationRun;
   }
 
   public updateSettings(updates: Partial<DatabaseSchema["settings"]>) {

@@ -1,5 +1,7 @@
 import React from 'react';
-import { Clock, Eye, Sparkles, ChevronRight, Zap, Share2 } from 'lucide-react';
+import { Clock, Eye, Sparkles, ChevronRight, Zap, Shield } from 'lucide-react';
+import { SocialShareBar } from './SocialShareBar';
+import { SafeNewsImage } from './SafeNewsImage';
 import type { Article } from '../types';
 
 interface HeroSectionProps {
@@ -15,6 +17,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 }) => {
   if (!primaryArticle) return null;
 
+  const formatPSTDate = (dateString: string) => {
+    try {
+      const date = new Date(dateString);
+      return new Intl.DateTimeFormat('en-PK', {
+        timeZone: 'Asia/Karachi',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(date);
+    } catch {
+      return '';
+    }
+  };
+
   return (
     <section className="mb-10 w-full">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -26,16 +43,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         >
           {/* Image Container with Gradient Overlay */}
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-950">
-            <img
+            <SafeNewsImage
               src={primaryArticle.imageUrl}
               alt={primaryArticle.imageAlt}
-              referrerPolicy="no-referrer"
+              category={primaryArticle.category}
+              loading="eager"
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent pointer-events-none" />
 
             {/* Badges Overlay */}
-            <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+            <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2 pointer-events-none">
               {primaryArticle.isBreaking && (
                 <span className="flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-white shadow-lg animate-pulse">
                   <Zap className="h-3 w-3 fill-white" />
@@ -45,9 +63,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <span className="rounded-md bg-slate-900/90 backdrop-blur-md px-2.5 py-1 text-xs font-bold text-rose-400 border border-slate-700/60 uppercase">
                 {primaryArticle.category}
               </span>
+              <span className="rounded-md bg-rose-950/90 backdrop-blur-md px-2.5 py-1 text-xs font-bold text-white border border-rose-600/50 uppercase flex items-center gap-1">
+                <Shield className="h-3 w-3" />
+                Sports Pulse Special
+              </span>
             </div>
 
-            <div className="absolute bottom-4 right-4 rounded-md bg-slate-950/80 backdrop-blur-md px-2 py-1 text-[11px] font-medium text-slate-300 border border-slate-800">
+            <div className="absolute bottom-4 right-4 rounded-md bg-slate-950/80 backdrop-blur-md px-2 py-1 text-[11px] font-medium text-slate-300 border border-slate-800 pointer-events-none">
               {primaryArticle.imageCredit}
             </div>
           </div>
@@ -55,15 +77,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Text Content */}
           <div className="p-6 flex-1 flex flex-col justify-between bg-slate-900/90">
             <div>
-              <div className="flex items-center gap-3 text-xs text-slate-400 mb-2">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 mb-2">
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5 text-rose-500" />
                   {primaryArticle.readTimeMinutes} min read
                 </span>
                 <span>•</span>
-                <span>Source: {primaryArticle.originalSource}</span>
+                <span className="text-slate-300 font-bold">Sports Pulse Newsroom</span>
                 <span>•</span>
-                <span>{new Date(primaryArticle.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                <span>{formatPSTDate(primaryArticle.publishedAt)} (PST)</span>
               </div>
 
               <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black leading-tight text-white group-hover:text-rose-400 transition-colors">
@@ -92,15 +114,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               )}
             </div>
 
-            <div className="mt-6 flex items-center justify-between pt-4 border-t border-slate-800">
-              <span className="text-xs font-bold text-rose-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                Read Full Story <ChevronRight className="h-4 w-4" />
-              </span>
+            <div className="mt-6 flex flex-wrap items-center justify-between pt-4 border-t border-slate-800 gap-3">
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-bold text-rose-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  Read Full Story <ChevronRight className="h-4 w-4" />
+                </span>
 
-              <span className="text-xs text-slate-400 flex items-center gap-1">
-                <Eye className="h-3.5 w-3.5" />
-                {primaryArticle.views.toLocaleString()} views
-              </span>
+                <span className="text-xs text-slate-400 flex items-center gap-1">
+                  <Eye className="h-3.5 w-3.5" />
+                  {primaryArticle.views.toLocaleString()} views
+                </span>
+              </div>
+
+              <div onClick={(e) => e.stopPropagation()}>
+                <SocialShareBar article={primaryArticle} variant="compact" showLabel={false} />
+              </div>
             </div>
           </div>
         </div>
@@ -110,9 +138,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="flex items-center justify-between pb-1 border-b border-slate-800">
             <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-rose-500"></span>
-              Top Stories & Analysis
+              Sports Pulse Top Stories
             </h2>
-            <span className="text-[11px] text-slate-400">Updated continuously</span>
+            <span className="text-[11px] text-slate-400">Live Wire (24h)</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5 flex-1">
@@ -125,10 +153,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               >
                 {/* Thumbnail */}
                 <div className="relative h-20 w-24 sm:h-24 sm:w-28 shrink-0 overflow-hidden rounded-lg bg-slate-950">
-                  <img
+                  <SafeNewsImage
                     src={art.imageUrl}
                     alt={art.imageAlt}
-                    referrerPolicy="no-referrer"
+                    category={art.category}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {art.isBreaking && (
@@ -142,7 +170,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <div className="flex flex-col justify-between flex-1 min-w-0">
                   <div>
                     <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-400 mb-1">
-                      <span className="text-rose-400 uppercase">{art.category}</span>
+                      <span className="text-rose-400 uppercase font-bold">{art.category}</span>
                       <span>•</span>
                       <span>{art.readTimeMinutes} min read</span>
                     </div>
@@ -153,8 +181,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">
-                    <span>{art.originalSource}</span>
-                    <span>{new Date(art.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                    <span className="text-slate-300 font-medium">Sports Pulse Wire</span>
+                    <span>{formatPSTDate(art.publishedAt)}</span>
                   </div>
                 </div>
               </div>

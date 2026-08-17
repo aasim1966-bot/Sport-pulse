@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Clock, Flame, Tag } from 'lucide-react';
+import { SafeNewsImage } from './SafeNewsImage';
 import type { Article, SportCategory } from '../types';
 
 interface SearchModalProps {
@@ -117,7 +118,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         <div className="max-h-[60vh] overflow-y-auto p-4 space-y-3">
           {loading && (
             <div className="py-12 text-center text-xs text-slate-400">
-              Searching SportPulse archive...
+              Searching Sports Pulse archive...
             </div>
           )}
 
@@ -136,10 +137,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   className="group flex cursor-pointer gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 hover:border-slate-700 hover:bg-slate-900 transition"
                 >
                   <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-950">
-                    <img
+                    <SafeNewsImage
                       src={art.imageUrl}
                       alt={art.imageAlt}
-                      referrerPolicy="no-referrer"
+                      category={art.category}
                       className="h-full w-full object-cover group-hover:scale-105 transition"
                     />
                   </div>

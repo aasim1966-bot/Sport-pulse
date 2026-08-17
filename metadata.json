@@ -1,5 +1,5 @@
 {
-  "name": "SportPulse",
+  "name": "Sports Pulse",
   "description": "Every Game. Every Moment. - A modern, automated global sports news network featuring real-time ingestion, AI synthesis, and live match centres.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

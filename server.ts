@@ -1,10 +1,58 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import { db } from "./server/db.js";
 import { newsIngestionEngine } from "./server/ingestion.js";
 import { processAndRewriteSportsNews } from "./server/gemini.js";
 import type { Article, SportCategory } from "./src/types.js";
+
+function escapeHtml(str: string): string {
+  return (str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function injectOpenGraphTags(rawHtml: string, article: Article, canonicalUrl: string): string {
+  const pageTitle = `${escapeHtml(article.title)} | Sports Pulse`;
+  const pageDesc = escapeHtml(article.summary || article.content.substring(0, 160));
+  const pageImage = escapeHtml(article.imageUrl);
+  const cleanCanonical = escapeHtml(canonicalUrl);
+
+  const ogTags = `
+    <!-- Dynamic Open Graph & Twitter Cards for Sports Pulse Article -->
+    <title>${pageTitle}</title>
+    <meta name="description" content="${pageDesc}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Sports Pulse" />
+    <meta property="og:title" content="${pageTitle}" />
+    <meta property="og:description" content="${pageDesc}" />
+    <meta property="og:image" content="${pageImage}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="${cleanCanonical}" />
+    <meta property="article:published_time" content="${article.publishedAt}" />
+    <meta property="article:section" content="${escapeHtml(article.category)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@SportsPulse" />
+    <meta name="twitter:title" content="${pageTitle}" />
+    <meta name="twitter:description" content="${pageDesc}" />
+    <meta name="twitter:image" content="${pageImage}" />
+    <link rel="canonical" href="${cleanCanonical}" />
+  `;
+
+  let html = rawHtml;
+  html = html.replace(/<title>.*?<\/title>/is, "");
+  html = html.replace(/<meta\s+property=["']og:.*?["'].*?>/gis, "");
+  html = html.replace(/<meta\s+name=["']twitter:.*?["'].*?>/gis, "");
+  html = html.replace(/<meta\s+name=["']description["'].*?>/gis, "");
+  html = html.replace(/<link\s+rel=["']canonical["'].*?>/gis, "");
+
+  return html.replace("</head>", `${ogTags}\n  </head>`);
+}
 
 async function startServer() {
   const app = express();
@@ -16,7 +64,7 @@ async function startServer() {
   app.get("/api/health", (_req, res) => {
     res.json({
       status: "ok",
-      name: "SportPulse",
+      name: "Sports Pulse",
       tagline: "Every Game. Every Moment.",
       time: new Date().toISOString(),
     });
@@ -151,13 +199,22 @@ async function startServer() {
     }
   });
 
-  // Trigger Manual Ingestion
+  // Trigger Manual Ingestion / Run News Sync Now
   app.post("/api/automation/run", async (_req, res) => {
     try {
       const result = await newsIngestionEngine.runIngestionCycle("manual");
-      res.json({ success: true, log: result });
+      res.json({ success: true, log: result, message: "News sync completed successfully" });
     } catch (err) {
       res.status(500).json({ error: "Failed to run ingestion cycle", details: (err as Error).message });
+    }
+  });
+
+  app.post("/api/automation/sync", async (_req, res) => {
+    try {
+      const result = await newsIngestionEngine.runIngestionCycle("manual");
+      res.json({ success: true, log: result, message: "News sync completed successfully" });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to run news sync", details: (err as Error).message });
     }
   });
 
@@ -223,9 +280,9 @@ async function startServer() {
         tags: Array.isArray(tags) ? tags : [category],
         imageUrl: imageUrl || "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80",
         imageAlt: imageAlt || title,
-        imageCredit: imageCredit || "SportPulse Editorial",
-        originalSource: originalSource || "SportPulse Wire",
-        originalUrl: originalUrl || "https://sportpulse.network",
+        imageCredit: imageCredit || "Sports Pulse Editorial",
+        originalSource: originalSource || "Sports Pulse Wire",
+        originalUrl: originalUrl || "https://sportspulse.network",
         publishedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         ingestedAt: new Date().toISOString(),
@@ -279,7 +336,7 @@ async function startServer() {
   app.get("/api/rss", (_req, res) => {
     try {
       const articles = db.getArticles({ limit: 30 });
-      const siteUrl = process.env.APP_URL || "https://sportpulse.network";
+      const siteUrl = process.env.APP_URL || "https://sportspulse.network";
 
       const itemsXml = articles
         .map(
@@ -300,7 +357,7 @@ async function startServer() {
       const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>SportPulse - Every Game. Every Moment.</title>
+    <title>Sports Pulse - Every Game. Every Moment.</title>
     <link>${siteUrl}</link>
     <description>Global automated sports news network with live coverage, instant analysis, and multi-sport feeds.</description>
     <language>en-us</language>
@@ -321,7 +378,7 @@ async function startServer() {
   app.get("/api/sitemap.xml", (_req, res) => {
     try {
       const articles = db.getArticles();
-      const siteUrl = process.env.APP_URL || "https://sportpulse.network";
+      const siteUrl = process.env.APP_URL || "https://sportspulse.network";
 
       const articleUrls = articles
         .map(
@@ -385,10 +442,61 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: "spa",
     });
+
+    // Dynamic Open Graph handler for /article/:slug (Social Crawlers & Direct Visitors)
+    app.get("/article/:slug", async (req, res, next) => {
+      try {
+        const { slug } = req.params;
+        const article = db.getArticleBySlug(slug);
+        if (!article) return next();
+
+        const host = req.headers.host || "sportspulse.network";
+        const protocol = req.protocol === "https" || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+        const isPublicHttps = protocol === "https" && !host.includes("localhost") && !host.includes("127.0.0.1");
+        const canonicalBase = isPublicHttps ? `${protocol}://${host}` : (process.env.APP_URL || "https://sportspulse.network");
+        const canonicalUrl = `${canonicalBase}/article/${article.slug}`;
+
+        const templatePath = path.resolve(process.cwd(), "index.html");
+        let template = fs.readFileSync(templatePath, "utf-8");
+        template = injectOpenGraphTags(template, article, canonicalUrl);
+        const transformed = await vite.transformIndexHtml(req.originalUrl, template);
+
+        res.setHeader("Content-Type", "text/html; charset=utf-8").send(transformed);
+      } catch (e) {
+        next(e);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
+
+    app.get("/article/:slug", (req, res) => {
+      try {
+        const { slug } = req.params;
+        const article = db.getArticleBySlug(slug);
+        const indexPath = path.join(distPath, "index.html");
+
+        if (!article || !fs.existsSync(indexPath)) {
+          return res.sendFile(indexPath);
+        }
+
+        const host = req.headers.host || "sportspulse.network";
+        const protocol = req.protocol === "https" || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+        const isPublicHttps = protocol === "https" && !host.includes("localhost") && !host.includes("127.0.0.1");
+        const canonicalBase = isPublicHttps ? `${protocol}://${host}` : (process.env.APP_URL || "https://sportspulse.network");
+        const canonicalUrl = `${canonicalBase}/article/${article.slug}`;
+
+        let template = fs.readFileSync(indexPath, "utf-8");
+        template = injectOpenGraphTags(template, article, canonicalUrl);
+
+        res.setHeader("Content-Type", "text/html; charset=utf-8").send(template);
+      } catch (e) {
+        res.sendFile(path.join(distPath, "index.html"));
+      }
+    });
+
     app.get("*", (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
