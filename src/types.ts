@@ -35,6 +35,31 @@ export interface Article {
   likes: number;
   teamsOrAthletes: string[];
   aiProcessed: boolean;
+  tweetId?: string;
+  tweetUrl?: string;
+  tweetedAt?: string;
+}
+
+export interface TwitterTweetLog {
+  id: string;
+  articleId: string;
+  articleTitle: string;
+  tweetId?: string;
+  tweetUrl?: string;
+  tweetText: string;
+  timestamp: string;
+  status: 'posted' | 'intent_ready' | 'failed';
+  isAutomated: boolean;
+  error?: string;
+}
+
+export interface TwitterSettings {
+  autoTweetEnabled: boolean;
+  tweetBreakingOnly: boolean;
+  includeHashtags: boolean;
+  includeLink: boolean;
+  configured: boolean;
+  username?: string;
 }
 
 export interface LiveMatch {
@@ -106,4 +131,6 @@ export interface AutomationStatus {
   totalStoriesInvalidDate: number;
   sources: FeedSource[];
   recentLogs: AutomationLog[];
+  twitterSettings?: TwitterSettings;
+  twitterLogs?: TwitterTweetLog[];
 }

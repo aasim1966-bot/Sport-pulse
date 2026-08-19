@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Rss, FileText, Globe, ShieldCheck, Mail, ArrowUp } from 'lucide-react';
+import { Activity, ShieldCheck, ArrowUp } from 'lucide-react';
 import type { SportCategory } from '../types';
 
 interface FooterProps {
@@ -29,34 +29,13 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
           </div>
 
           <div className="flex items-center gap-4">
-            <a
-              href="/api/rss"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition"
-              title="Syndicate Sports Pulse news via standard RSS 2.0"
-            >
-              <Rss className="h-3.5 w-3.5 text-amber-500" />
-              <span>RSS 2.0 Feed</span>
-            </a>
-
-            <a
-              href="/api/sitemap.xml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition"
-              title="Search engine XML sitemap index"
-            >
-              <FileText className="h-3.5 w-3.5 text-blue-400" />
-              <span>XML Sitemap</span>
-            </a>
-
             <button
               onClick={scrollToTop}
-              className="flex items-center gap-1 rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-300 hover:text-white transition"
+              className="flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition"
               title="Back to top"
             >
-              <ArrowUp className="h-4 w-4" />
+              <span>Back to Top</span>
+              <ArrowUp className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

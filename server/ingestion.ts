@@ -1,6 +1,7 @@
 import Parser from "rss-parser";
 import { db } from "./db.js";
 import { processAndRewriteSportsNews } from "./gemini.js";
+import { postArticleToTwitter, getTwitterAutomationSettings } from "./twitter.js";
 import type { Article, AutomationLog, SportCategory } from "../src/types.js";
 
 const rssParser = new Parser({
@@ -242,24 +243,41 @@ function selectImageForStory(
   return images[index];
 }
 
+const STOP_WORDS_INGESTION = new Set([
+  'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by',
+  'from', 'up', 'about', 'into', 'over', 'after', 'is', 'are', 'was', 'were', 'be', 'been',
+  'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'shall', 'should',
+  'may', 'might', 'must', 'can', 'could', 'vs', 'v', 'against', 'as', 'it', 'its', 'their',
+  'this', 'that', 'these', 'those', 'new', 'live', 'update', 'updates', 'report', 'reports',
+]);
+
 function normalizeTitle(str: string): string {
-  return str
+  return (str || "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, "")
+    .replace(/\[[^\]]*\]/g, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\s*[-|–—]\s*(bbc|espn|sky sports|reuters|ap|the athletic|cricinfo|marca|goal).*$/i, "")
+    .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function calculateSimilarity(str1: string, str2: string): number {
-  const words1 = new Set(normalizeTitle(str1).split(" ").filter((w) => w.length > 2));
-  const words2 = new Set(normalizeTitle(str2).split(" ").filter((w) => w.length > 2));
+  const norm1 = normalizeTitle(str1);
+  const norm2 = normalizeTitle(str2);
+  if (!norm1 || !norm2) return 0;
+  if (norm1 === norm2) return 1.0;
+
+  const words1 = new Set(norm1.split(" ").filter((w) => w.length > 2 && !STOP_WORDS_INGESTION.has(w)));
+  const words2 = new Set(norm2.split(" ").filter((w) => w.length > 2 && !STOP_WORDS_INGESTION.has(w)));
   if (words1.size === 0 || words2.size === 0) return 0;
+
   let intersection = 0;
   for (const w of words1) {
     if (words2.has(w)) intersection++;
   }
   const union = new Set([...words1, ...words2]).size;
-  return intersection / union;
+  return union > 0 ? intersection / union : 0;
 }
 
 function generateSlug(headline: string, uniqueSuffix: string): string {
@@ -425,9 +443,9 @@ export class NewsIngestionEngine {
             continue;
           }
 
-          // Deduplication Check 2: title semantic similarity > 0.65
+          // Deduplication Check 2: title semantic similarity > 0.50
           const duplicateExisting = existingArticles.find(
-            (existing) => calculateSimilarity(existing.title, itemTitle) > 0.65
+            (existing) => calculateSimilarity(existing.title, itemTitle) > 0.50
           );
 
           if (duplicateExisting) {
@@ -472,6 +490,19 @@ export class NewsIngestionEngine {
               url: itemUrl,
               categoryHint: source.category !== "All" ? source.category : undefined,
             });
+
+            // Post-rewrite Deduplication Check: ensure rewritten headline isn't duplicate of existing story
+            const postRewriteDupe = existingArticles.find(
+              (existing) =>
+                calculateSimilarity(existing.title, rewritten.headline) > 0.50 ||
+                normalizeTitle(existing.title) === normalizeTitle(rewritten.headline)
+            );
+
+            if (postRewriteDupe) {
+              storiesRejected++;
+              storiesRejectedDuplicate++;
+              continue;
+            }
 
             // Assign high-res image (preferring actual RSS image from source if present, else curated sport photo)
             const extractedRssImg = extractImageFromFeedItem(item);
@@ -519,6 +550,21 @@ export class NewsIngestionEngine {
             if (itemUrl) processedUrls.set(itemUrl, newArticle);
             existingArticles.unshift(newArticle);
             storiesPublished++;
+
+            // Automated Twitter / X Publishing
+            try {
+              const twSettings = getTwitterAutomationSettings();
+              const shouldTweet = twSettings.autoTweetEnabled && (!twSettings.tweetBreakingOnly || newArticle.isBreaking);
+              if (shouldTweet) {
+                console.log(`[News Ingestion] Auto-tweeting new story: "${newArticle.title}"`);
+                // Fire async without blocking main ingestion loop
+                postArticleToTwitter(newArticle, { isAutomated: true }).catch((err) => {
+                  console.warn("[Twitter Auto-post Async Error]:", err?.message);
+                });
+              }
+            } catch (twErr) {
+              console.warn("[Twitter Auto-post Check Error]:", (twErr as Error).message);
+            }
           } catch (storyErr) {
             console.error(`[News Ingestion Story Error]:`, storyErr);
             errors.push(`Failed story in ${source.name}: ${(storyErr as Error).message}`);
@@ -600,6 +646,8 @@ export class NewsIngestionEngine {
       totalStoriesInvalidDate: settings.totalStoriesInvalidDate,
       sources: db.getFeedSources(),
       recentLogs: db.getAutomationLogs(15),
+      twitterSettings: getTwitterAutomationSettings(),
+      twitterLogs: db.getTwitterLogs(20),
     };
   }
 }

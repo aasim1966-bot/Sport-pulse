@@ -19,6 +19,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { deduplicateArticles, filterOutArticles } from './lib/dedup';
 import type { Article, LiveMatch, LeagueStanding, SportCategory } from './types';
 
 export default function App() {
@@ -46,22 +47,9 @@ export default function App() {
       fetch('/api/automation/status').then((r) => r.json()).catch(() => null),
     ])
       .then(([newsRes, scoreRes, standRes, statusRes]) => {
-        // Robust deduplication pass
+        // Robust multi-factor deduplication pass
         const rawArticles: Article[] = newsRes.articles || [];
-        const seenIds = new Set<string>();
-        const seenSlugs = new Set<string>();
-        const seenTitles = new Set<string>();
-        const uniqueArticles: Article[] = [];
-
-        for (const art of rawArticles) {
-          const normTitle = art.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (!seenIds.has(art.id) && !seenSlugs.has(art.slug) && !seenTitles.has(normTitle)) {
-            seenIds.add(art.id);
-            seenSlugs.add(art.slug);
-            seenTitles.add(normTitle);
-            uniqueArticles.push(art);
-          }
-        }
+        const uniqueArticles = deduplicateArticles(rawArticles);
 
         setArticles(uniqueArticles);
         setLiveMatches(scoreRes.matches || []);
@@ -190,58 +178,61 @@ export default function App() {
     }
   };
 
-  // Derive categories and top stories
-  const breakingArticles =
-    articles.filter((a) => a.isBreaking).length > 0
-      ? articles.filter((a) => a.isBreaking)
-      : articles.slice(0, 5);
-  const primaryHero = breakingArticles.length > 0 ? breakingArticles[0] : articles[0];
-  const secondaryHero = articles.filter((a) => a.id !== primaryHero?.id).slice(0, 4);
+  // Multi-tier clean deduplication & non-duplicating homepage partition
+  const cleanArticles = deduplicateArticles(articles);
 
-  // Trending ranked items (highest views + likes)
-  const trendingArticles = [...articles]
-    .sort((a, b) => (b.views + b.likes * 5) - (a.views + a.likes * 5))
-    .slice(0, 5);
+  // 1. Derive Hero Section articles
+  const breakingList = cleanArticles.filter((a) => a.isBreaking);
+  const primaryHero = breakingList.length > 0 ? breakingList[0] : cleanArticles[0];
+  const secondaryHero = filterOutArticles(cleanArticles, [primaryHero]).slice(0, 4);
+  const heroSectionArticles = [primaryHero, ...secondaryHero].filter((a): a is Article => Boolean(a));
+  const breakingArticles = breakingList.length > 0 ? breakingList : heroSectionArticles;
 
-  // Filtered list for active category
-  let filteredFeedArticles =
-    currentCategory === 'All'
-      ? articles
-      : articles.filter((a) => a.category.toLowerCase() === currentCategory.toLowerCase());
+  // 2. Trending ranked items (highest views + likes), strictly deduplicated
+  const trendingArticles = deduplicateArticles(
+    [...cleanArticles].sort((a, b) => (b.views + b.likes * 5) - (a.views + a.likes * 5))
+  ).slice(0, 5);
 
-  // Apply freshness sorting logic for homepage
+  // 3. Filtered feed dispatches
+  // For 'All' homepage: EXCLUDE hero articles so no story appears in both Hero and Latest Dispatches
+  let filteredFeedArticles: Article[] = [];
   if (currentCategory === 'All') {
+    const feedPool = filterOutArticles(cleanArticles, heroSectionArticles);
     const now = Date.now();
     const isWithinMinutes = (dateStr: string, minutes: number) => {
       return now - new Date(dateStr).getTime() <= minutes * 60 * 1000;
     };
 
-    const within15m = filteredFeedArticles.filter(a => isWithinMinutes(a.publishedAt, 15));
-    const within1h = filteredFeedArticles.filter(a => isWithinMinutes(a.publishedAt, 60) && !isWithinMinutes(a.publishedAt, 15));
-    const within3h = filteredFeedArticles.filter(a => isWithinMinutes(a.publishedAt, 180) && !isWithinMinutes(a.publishedAt, 60));
-    const within6h = filteredFeedArticles.filter(a => isWithinMinutes(a.publishedAt, 360) && !isWithinMinutes(a.publishedAt, 180));
-    const older = filteredFeedArticles.filter(a => !isWithinMinutes(a.publishedAt, 360));
+    const within15m = feedPool.filter(a => isWithinMinutes(a.publishedAt, 15));
+    const within1h = feedPool.filter(a => isWithinMinutes(a.publishedAt, 60) && !isWithinMinutes(a.publishedAt, 15));
+    const within3h = feedPool.filter(a => isWithinMinutes(a.publishedAt, 180) && !isWithinMinutes(a.publishedAt, 60));
+    const within6h = feedPool.filter(a => isWithinMinutes(a.publishedAt, 360) && !isWithinMinutes(a.publishedAt, 180));
+    const older = feedPool.filter(a => !isWithinMinutes(a.publishedAt, 360));
 
-    // Sort each bucket internally by publishedAt descending
-    const sortByDate = (a: Article, b: Article) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
-    
+    const sortByDate = (a: Article, b: Article) =>
+      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+
     within15m.sort(sortByDate);
     within1h.sort(sortByDate);
     within3h.sort(sortByDate);
     within6h.sort(sortByDate);
     older.sort(sortByDate);
 
-    // Combine prioritizing recent buckets
-    filteredFeedArticles = [...within15m, ...within1h, ...within3h, ...within6h];
+    filteredFeedArticles = deduplicateArticles([...within15m, ...within1h, ...within3h, ...within6h, ...older]);
+  } else {
+    // Dedicated category page view
+    filteredFeedArticles = deduplicateArticles(
+      cleanArticles.filter((a) => a.category.toLowerCase() === currentCategory.toLowerCase())
+    );
   }
 
-  // Category specific sections
-  const cricketArticles = articles.filter((a) => a.category === 'Cricket');
-  const footballArticles = articles.filter((a) => a.category === 'Football');
-  const motorsportArticles = articles.filter((a) => a.category === 'Motorsport');
-  const tennisArticles = articles.filter((a) => a.category === 'Tennis');
-  const baseballArticles = articles.filter((a) => a.category === 'Baseball');
-  const athleticsArticles = articles.filter((a) => a.category === 'Athletics');
+  // 4. Category-specific sections for homepage
+  const cricketArticles = cleanArticles.filter((a) => a.category === 'Cricket');
+  const footballArticles = cleanArticles.filter((a) => a.category === 'Football');
+  const motorsportArticles = cleanArticles.filter((a) => a.category === 'Motorsport');
+  const tennisArticles = cleanArticles.filter((a) => a.category === 'Tennis');
+  const baseballArticles = cleanArticles.filter((a) => a.category === 'Baseball');
+  const athleticsArticles = cleanArticles.filter((a) => a.category === 'Athletics');
 
   return (
     <div className={`min-h-screen flex flex-col ${isDark ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>

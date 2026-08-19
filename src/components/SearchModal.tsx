@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Clock, Flame, Tag } from 'lucide-react';
 import { SafeNewsImage } from './SafeNewsImage';
+import { deduplicateArticles } from '../lib/dedup';
 import type { Article, SportCategory } from '../types';
 
 interface SearchModalProps {
@@ -57,7 +58,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       fetch(`/api/news?${params.toString()}`)
         .then((res) => res.json())
         .then((data) => {
-          setResults(data.articles || []);
+          setResults(deduplicateArticles(data.articles || []));
           setLoading(false);
         })
         .catch(() => setLoading(false));

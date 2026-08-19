@@ -1,4 +1,5 @@
 import { runNewsSyncNow } from "../../server/ingestion.js";
+import { db } from "../../server/db.js";
 
 export const handler = async (event: any) => {
   const timestamp = new Date().toISOString();
@@ -11,11 +12,25 @@ export const handler = async (event: any) => {
       headers: {
         "Content-Type": "application/json",
         "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
       },
       body: JSON.stringify({
         success: true,
         message: "Sports Pulse news sync completed successfully",
         timestamp,
+        cloudProvider: db.getCloudProvider(),
+        diagnostics: {
+          sourcesChecked: log.sourcesChecked,
+          storiesFound: log.storiesFound,
+          storiesPublished: log.storiesPublished,
+          storiesRejected: log.storiesRejected,
+          storiesRejectedOld: log.storiesRejectedOld,
+          storiesRejectedDuplicate: log.storiesRejectedDuplicate,
+          storiesInvalidDate: log.storiesInvalidDate,
+          errors: log.errors,
+          durationMs: log.durationMs,
+          status: log.status,
+        },
         log,
       }),
     };
@@ -35,3 +50,4 @@ export const handler = async (event: any) => {
     };
   }
 };
+

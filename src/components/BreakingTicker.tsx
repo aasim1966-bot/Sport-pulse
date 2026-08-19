@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Zap, ChevronRight, ChevronLeft, Flame } from 'lucide-react';
+import { deduplicateArticles } from '../lib/dedup';
 import type { Article } from '../types';
 
 interface BreakingTickerProps {
@@ -11,32 +12,33 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({
   breakingArticles,
   onSelectArticle,
 }) => {
+  const uniqueBreaking = deduplicateArticles(breakingArticles || []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Rotate through breaking articles every 4 seconds if not paused
+  // Rotate through breaking articles every 4.5 seconds if not paused
   useEffect(() => {
-    if (!breakingArticles || breakingArticles.length <= 1 || isPaused) return;
+    if (!uniqueBreaking || uniqueBreaking.length <= 1 || isPaused) return;
 
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % breakingArticles.length);
+      setCurrentIndex((prev) => (prev + 1) % uniqueBreaking.length);
     }, 4500);
 
     return () => clearInterval(interval);
-  }, [breakingArticles, isPaused]);
+  }, [uniqueBreaking, isPaused]);
 
-  if (!breakingArticles || breakingArticles.length === 0) return null;
+  if (!uniqueBreaking || uniqueBreaking.length === 0) return null;
 
-  const currentArticle = breakingArticles[currentIndex] || breakingArticles[0];
+  const currentArticle = uniqueBreaking[currentIndex] || uniqueBreaking[0];
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev - 1 + breakingArticles.length) % breakingArticles.length);
+    setCurrentIndex((prev) => (prev - 1 + uniqueBreaking.length) % uniqueBreaking.length);
   };
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev + 1) % breakingArticles.length);
+    setCurrentIndex((prev) => (prev + 1) % uniqueBreaking.length);
   };
 
   return (

@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, Eye, Sparkles, ChevronRight, Zap, Shield } from 'lucide-react';
 import { SocialShareBar } from './SocialShareBar';
 import { SafeNewsImage } from './SafeNewsImage';
+import { filterOutArticles } from '../lib/dedup';
 import type { Article } from '../types';
 
 interface HeroSectionProps {
@@ -16,6 +17,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onSelectArticle,
 }) => {
   if (!primaryArticle) return null;
+
+  const cleanSecondary = filterOutArticles(secondaryArticles || [], [primaryArticle]).slice(0, 4);
 
   const formatPSTDate = (dateString: string) => {
     try {
@@ -144,7 +147,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5 flex-1">
-            {secondaryArticles.slice(0, 4).map((art) => (
+            {cleanSecondary.map((art) => (
               <div
                 key={art.id}
                 id={`secondary-story-${art.id}`}

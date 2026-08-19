@@ -9,3 +9,26 @@
 # Scheduled Function: Run Sports Pulse News Ingestion every 15 minutes (standard 5-part cron syntax)
 [functions."scheduled-ingestion"]
   schedule = "*/15 * * * *"
+
+# On-demand manual sync endpoint
+[[redirects]]
+  from = "/api/automation/sync"
+  to = "/.netlify/functions/sync-now"
+  status = 200
+
+[[redirects]]
+  from = "/api/automation/run"
+  to = "/.netlify/functions/sync-now"
+  status = 200
+
+# Route all other /api/* calls to Netlify API serverless function
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# SPA fallback for client-side routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -16,6 +16,7 @@ import {
 import { SocialShareBar } from './SocialShareBar';
 import { SafeNewsImage } from './SafeNewsImage';
 import { updateClientOpenGraphMeta } from '../lib/share';
+import { deduplicateArticles, filterOutArticles } from '../lib/dedup';
 import type { Article } from '../types';
 
 interface ArticleDetailModalProps {
@@ -54,7 +55,11 @@ export const ArticleDetailModal: React.FC<ArticleDetailModalProps> = ({
         return res.json();
       })
       .then((resData: ArticleResponse) => {
-        setData(resData);
+        const cleanRelated = filterOutArticles(resData.related || [], [resData.article]);
+        setData({
+          ...resData,
+          related: cleanRelated,
+        });
         setLikeCount(resData.article.likes);
         setLoading(false);
         // Scroll to top
